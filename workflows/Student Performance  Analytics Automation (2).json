@@ -1,0 +1,272 @@
+﻿{
+    "name":  "Student Performance  Analytics Automation",
+    "nodes":  [
+                  {
+                      "parameters":  {
+                                         "pollTimes":  {
+                                                           "item":  [
+                                                                        {
+                                                                            "mode":  "everyMinute"
+                                                                        }
+                                                                    ]
+                                                       },
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "value":  "1yy8MDm9l39fsngDORMOkrzA9a2dzGCN6pu22pQRajSM",
+                                                            "mode":  "list",
+                                                            "cachedResultName":  "Student_Dataset",
+                                                            "cachedResultUrl":  "https://docs.google.com/spreadsheets/d/1yy8MDm9l39fsngDORMOkrzA9a2dzGCN6pu22pQRajSM/edit?usp=drivesdk"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "value":  533576470,
+                                                           "mode":  "list",
+                                                           "cachedResultName":  "student_dataset",
+                                                           "cachedResultUrl":  "https://docs.google.com/spreadsheets/d/1yy8MDm9l39fsngDORMOkrzA9a2dzGCN6pu22pQRajSM/edit#gid=533576470"
+                                                       },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "fabc13fb-c5ed-46e3-b038-d5c4c246e835",
+                      "name":  "Google Sheets Trigger",
+                      "type":  "n8n-nodes-base.googleSheetsTrigger",
+                      "typeVersion":  1,
+                      "position":  [
+                                       0,
+                                       256
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "// n8n Code node: Run Once for All Items\n\n// ---------- Config ----------\nconst config = {\n  emailFields: [\u0027email\u0027],\n  phoneFields: [\u0027phone\u0027, \u0027mobile\u0027],\n  nameFields: [\u0027name\u0027, \u0027first_name\u0027, \u0027last_name\u0027, \u0027city\u0027],\n  numberFields: [\u0027age\u0027, \u0027score\u0027, \u0027amount\u0027],\n  dateFields: [\u0027date\u0027, \u0027created_at\u0027],\n  dedupeKey: \u0027email\u0027,   // set to null to dedupe on the whole row\n  dropEmptyRows: true,\n};\n\n// ---------- Helpers ----------\nconst NULL_LIKES = new Set([\u0027\u0027, \u0027null\u0027, \u0027undefined\u0027, \u0027n/a\u0027, \u0027na\u0027, \u0027nan\u0027, \u0027-\u0027, \u0027--\u0027]);\n\nconst cleanString = (v) =\u003e {\n  if (v === undefined || v === null) return null;\n  const s = String(v).replace(/\\s+/g, \u0027 \u0027).trim();\n  return NULL_LIKES.has(s.toLowerCase()) ? null : s;\n};\n\nconst toTitleCase = (s) =\u003e\n  s.toLowerCase().replace(/\\b\\w/g, (c) =\u003e c.toUpperCase());\n\nconst cleanEmail = (v) =\u003e {\n  const s = cleanString(v);\n  if (!s) return null;\n  const e = s.toLowerCase();\n  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(e) ? e : null;\n};\n\nconst cleanPhone = (v) =\u003e {\n  const s = cleanString(v);\n  if (!s) return null;\n  const hasPlus = s.startsWith(\u0027+\u0027);\n  const digits = s.replace(/\\D/g, \u0027\u0027);\n  if (digits.length \u003c 7 || digits.length \u003e 15) return null;\n  return (hasPlus ? \u0027+\u0027 : \u0027\u0027) + digits;\n};\n\nconst cleanNumber = (v) =\u003e {\n  const s = cleanString(v);\n  if (!s) return null;\n  const n = Number(s.replace(/[^0-9.\\-]/g, \u0027\u0027));\n  return Number.isFinite(n) ? n : null;\n};\n\nconst cleanDate = (v) =\u003e {\n  const s = cleanString(v);\n  if (!s) return null;\n  const d = new Date(s);\n  return isNaN(d.getTime()) ? null : d.toISOString();\n};\n\n// ---------- Clean each row ----------\nconst cleaned = [];\n\nfor (const item of $input.all()) {\n  const row = {};\n\n  for (const [rawKey, value] of Object.entries(item.json)) {\n    // normalize column names to snake_case\n    const key = rawKey\n      .trim()\n      .toLowerCase()\n      .replace(/[^a-z0-9]+/g, \u0027_\u0027)\n      .replace(/^_|_$/g, \u0027\u0027);\n\n    if (config.emailFields.includes(key)) row[key] = cleanEmail(value);\n    else if (config.phoneFields.includes(key)) row[key] = cleanPhone(value);\n    else if (config.numberFields.includes(key)) row[key] = cleanNumber(value);\n    else if (config.dateFields.includes(key)) row[key] = cleanDate(value);\n    else if (config.nameFields.includes(key)) {\n      const s = cleanString(value);\n      row[key] = s ? toTitleCase(s) : null;\n    } else {\n      row[key] = typeof value === \u0027string\u0027 ? cleanString(value) : value;\n    }\n  }\n\n  if (config.dropEmptyRows \u0026\u0026 Object.values(row).every((v) =\u003e v === null)) continue;\n\n  cleaned.push(row);\n}\n\n// ---------- Remove duplicates ----------\nconst seen = new Set();\nconst unique = [];\n\nfor (const row of cleaned) {\n  const key = config.dedupeKey\n    ? row[config.dedupeKey]\n    : JSON.stringify(row);\n\n  // keep rows with no key value (can\u0027t tell if they are duplicates)\n  if (key === null || key === undefined) {\n    unique.push(row);\n    continue;\n  }\n  if (seen.has(key)) continue;\n  seen.add(key);\n  unique.push(row);\n}\n\nreturn unique.map((row) =\u003e ({ json: row }));"
+                                     },
+                      "id":  "1a8825ad-795d-46ec-ab68-941308ab4702",
+                      "name":  "Code in JavaScript",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       224,
+                                       256
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "// ---------- Collect data ----------\nconst rows = $input.all().map(i =\u003e i.json);\nconst subjects = [\u0027math\u0027, \u0027physics\u0027, \u0027chemistry\u0027];\n\nconst nums = (arr) =\u003e arr.filter(v =\u003e typeof v === \u0027number\u0027 \u0026\u0026 Number.isFinite(v));\nconst avg = (a) =\u003e a.length ? a.reduce((s, v) =\u003e s + v, 0) / a.length : 0;\nconst round = (n) =\u003e Math.round(n * 100) / 100;\n\n// Per-student average across the three subjects\nconst withAvg = rows.map(r =\u003e {\n  const s = nums(subjects.map(k =\u003e r[k]));\n  return { ...r, avgScore: avg(s) };\n});\n\n// ---------- Metrics ----------\nconst avgBySubject = {};\nconst maxBySubject = {};\nconst passRate = {};\nfor (const sub of subjects) {\n  const v = nums(rows.map(r =\u003e r[sub]));\n  avgBySubject[sub] = round(avg(v));\n  maxBySubject[sub] = Math.max(...v);\n  passRate[sub] = round(v.filter(x =\u003e x \u003e= 40).length / v.length * 100);\n}\n\n// Average score by school\nconst bySchool = {};\nfor (const r of withAvg) {\n  const k = r.school_name || \u0027Unknown\u0027;\n  (bySchool[k] ??= []).push(r.avgScore);\n}\nconst avgBySchool = Object.fromEntries(\n  Object.entries(bySchool).map(([k, v]) =\u003e [k, round(avg(v))])\n);\n\n// Grade distribution\nconst gradeDist = {};\nfor (const r of rows) {\n  const g = r.grade || \u0027N/A\u0027;\n  gradeDist[g] = (gradeDist[g] || 0) + 1;\n}\n\nconst sortedStudents = [...withAvg].sort((a, b) =\u003e b.avgScore - a.avgScore);\nconst overallAvg = round(avg(withAvg.map(r =\u003e r.avgScore)));\nconst topPerformerPct = round(withAvg.filter(r =\u003e r.avgScore \u003e= 80).length / withAvg.length * 100);\nconst atRiskPct = round(withAvg.filter(r =\u003e r.avgScore \u003c 40).length / withAvg.length * 100);\n\nconst metrics = {\n  \u00271_totalStudents\u0027: rows.length,\n  \u00272_overallAvgScore\u0027: overallAvg,\n  \u00273_avgBySubject\u0027: avgBySubject,\n  \u00274_highestScoreBySubject\u0027: maxBySubject,\n  \u00275_passRatePctBySubject\u0027: passRate,        // pass mark = 40\n  \u00276_gradeDistribution\u0027: gradeDist,\n  \u00277_avgScoreBySchool\u0027: avgBySchool,\n  \u00278_topPerformersPct_80plus\u0027: topPerformerPct,\n  \u00279_atRiskPct_below40\u0027: atRiskPct,\n  topStudent: { name: sortedStudents[0]?.student_names, avg: round(sortedStudents[0]?.avgScore) },\n};\n\n// ---------- Advanced charts (QuickChart) ----------\nconst mk = (cfg, w, h) =\u003e \u0027https://quickchart.io/chart?w=\u0027 + (w || 700) + \u0027\u0026h=\u0027 + (h || 400) + \u0027\u0026bkg=white\u0026c=\u0027 + encodeURIComponent(JSON.stringify(cfg));\nconst palette = [\u0027#4e79a7\u0027, \u0027#f28e2b\u0027, \u0027#e15759\u0027, \u0027#76b7b2\u0027, \u0027#59a14f\u0027, \u0027#edc948\u0027, \u0027#b07aa1\u0027, \u0027#ff9da7\u0027, \u0027#9c755f\u0027, \u0027#bab0ac\u0027];\nconst subLabels = subjects.map(s =\u003e s[0].toUpperCase() + s.slice(1));\n\n// 1. Subject performance: average, highest score and pass rate\nconst chartConfig = {\n  type: \u0027bar\u0027,\n  data: {\n    labels: subLabels,\n    datasets: [\n      { label: \u0027Average score\u0027, data: subjects.map(s =\u003e avgBySubject[s]), backgroundColor: \u0027#4e79a7\u0027 },\n      { label: \u0027Highest score\u0027, data: subjects.map(s =\u003e maxBySubject[s]), backgroundColor: \u0027#f28e2b\u0027 },\n      { label: \u0027Pass rate %\u0027, data: subjects.map(s =\u003e passRate[s]), backgroundColor: \u0027#59a14f\u0027 },\n    ],\n  },\n  options: {\n    title: { display: true, text: \u0027Subject Performance: Average, Highest Score and Pass Rate\u0027 },\n    scales: { yAxes: [{ ticks: { beginAtZero: true, max: 100 } }] },\n    plugins: { datalabels: { anchor: \u0027end\u0027, align: \u0027top\u0027, color: \u0027#333\u0027, font: { size: 10 } } },\n  },\n};\nconst chartUrl = mk(chartConfig);\n\n// 2. Grade distribution (doughnut with % labels)\nconst gradeLabels = Object.keys(gradeDist).sort();\nconst gradeChart = {\n  type: \u0027doughnut\u0027,\n  data: { labels: gradeLabels, datasets: [{ data: gradeLabels.map(g =\u003e gradeDist[g]), backgroundColor: palette }] },\n  options: {\n    title: { display: true, text: \u0027Grade Distribution\u0027 },\n    plugins: {\n      datalabels: { color: \u0027#fff\u0027, font: { weight: \u0027bold\u0027 } },\n      doughnutlabel: { labels: [{ text: String(rows.length), font: { size: 28 } }, { text: \u0027students\u0027 }] },\n    },\n  },\n};\n\n// 3. Average score by school (horizontal bar, sorted)\nconst schoolsSorted = Object.entries(avgBySchool).sort((a, b) =\u003e b[1] - a[1]).slice(0, 15);\nconst schoolChart = {\n  type: \u0027horizontalBar\u0027,\n  data: {\n    labels: schoolsSorted.map(e =\u003e e[0]),\n    datasets: [{ label: \u0027Average score\u0027, data: schoolsSorted.map(e =\u003e e[1]), backgroundColor: \u0027#76b7b2\u0027 }],\n  },\n  options: {\n    title: { display: true, text: \u0027Average Score by School (top 15)\u0027 },\n    legend: { display: false },\n    scales: { xAxes: [{ ticks: { beginAtZero: true, max: 100 } }] },\n    plugins: { datalabels: { anchor: \u0027end\u0027, align: \u0027end\u0027, color: \u0027#333\u0027 } },\n  },\n};\n\n// 4. Score distribution histogram (average score bins)\nconst bins = [\u00270-20\u0027, \u002720-40\u0027, \u002740-60\u0027, \u002760-80\u0027, \u002780-100\u0027];\nconst binCounts = [0, 0, 0, 0, 0];\nfor (const r of withAvg) {\n  const idx = Math.min(4, Math.max(0, Math.floor(r.avgScore / 20)));\n  binCounts[idx]++;\n}\nconst histChart = {\n  type: \u0027bar\u0027,\n  data: {\n    labels: bins,\n    datasets: [{ label: \u0027Students\u0027, data: binCounts, backgroundColor: [\u0027#e15759\u0027, \u0027#f28e2b\u0027, \u0027#edc948\u0027, \u0027#76b7b2\u0027, \u0027#59a14f\u0027] }],\n  },\n  options: {\n    title: { display: true, text: \u0027Distribution of Student Average Scores\u0027 },\n    legend: { display: false },\n    plugins: { datalabels: { anchor: \u0027end\u0027, align: \u0027top\u0027, color: \u0027#333\u0027 } },\n  },\n};\n\n// 5. Top 10 students (stacked by subject)\nconst top10 = sortedStudents.slice(0, 10);\nconst topChart = {\n  type: \u0027bar\u0027,\n  data: {\n    labels: top10.map(s =\u003e s.student_names || \u0027Unknown\u0027),\n    datasets: subjects.map((sub, i) =\u003e ({\n      label: subLabels[i],\n      data: top10.map(s =\u003e (typeof s[sub] === \u0027number\u0027 ? s[sub] : 0)),\n      backgroundColor: palette[i],\n    })),\n  },\n  options: {\n    title: { display: true, text: \u0027Top 10 Students: Score by Subject\u0027 },\n    scales: { xAxes: [{ stacked: true }], yAxes: [{ stacked: true }] },\n  },\n};\n\n// 6. Radar: top 5 schools across subjects\nconst schoolSubj = {};\nfor (const r of rows) {\n  const k = r.school_name || \u0027Unknown\u0027;\n  if (!schoolSubj[k]) schoolSubj[k] = { math: [], physics: [], chemistry: [] };\n  for (const sub of subjects) if (typeof r[sub] === \u0027number\u0027) schoolSubj[k][sub].push(r[sub]);\n}\nconst top5 = schoolsSorted.slice(0, 5).map(e =\u003e e[0]);\nconst radarChart = {\n  type: \u0027radar\u0027,\n  data: {\n    labels: subLabels,\n    datasets: top5.map((k, i) =\u003e ({\n      label: k,\n      data: subjects.map(sub =\u003e round(avg(schoolSubj[k][sub]))),\n      borderColor: palette[i],\n      backgroundColor: \u0027transparent\u0027,\n    })),\n  },\n  options: {\n    title: { display: true, text: \u0027Top 5 Schools: Subject Strengths\u0027 },\n    scale: { ticks: { beginAtZero: true, max: 100 } },\n  },\n};\n\nconst chartUrls = {\n  subjects: chartUrl,\n  grades: mk(gradeChart, 500, 400),\n  schools: mk(schoolChart, 700, 450),\n  histogram: mk(histChart),\n  topStudents: mk(topChart, 700, 450),\n  radar: mk(radarChart, 600, 450),\n};\n\nconst kpis = {\n  totalStudents: rows.length,\n  overallAvg: overallAvg,\n  topPerformerPct: topPerformerPct,\n  atRiskPct: atRiskPct,\n  topStudent: metrics.topStudent.name + \u0027 (\u0027 + metrics.topStudent.avg + \u0027)\u0027,\n  strongestSubject: subLabels[subjects.indexOf(subjects.slice().sort((a, b) =\u003e avgBySubject[b] - avgBySubject[a])[0])],\n  weakestSubject: subLabels[subjects.indexOf(subjects.slice().sort((a, b) =\u003e avgBySubject[a] - avgBySubject[b])[0])],\n};\n\nreturn [{ json: { metrics, chartConfig, chartUrl, chartUrls, kpis } }];"
+                                     },
+                      "id":  "dc690413-6b03-44f0-84c1-f5307285a3b4",
+                      "name":  "Code in JavaScript1",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       448,
+                                       256
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://quickchart.io/chart/create",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ JSON.stringify({ chart: $json.chartConfig, width: 700, height: 400, backgroundColor: \"white\", format: \"png\", version: \"2\" }) }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "97659fa1-1bec-43f6-95da-2b1f81b52769",
+                      "name":  "HTTP Request",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       752,
+                                       0
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "promptType":  "define",
+                                         "text":  "=Generate the student engagement summary from the KPIs provided in the system instructions.",
+                                         "messages":  {
+                                                          "messageValues":  [
+                                                                                {
+                                                                                    "message":  "=You are an education data analyst writing a concise performance summary for school administrators and teachers.\n\nYou will receive KPIs computed from a student dataset. Pass mark is 40, a top performer has an average score of 80 or more, and an at-risk student has an average score below 40.\n\nWrite the summary in this structure:\n1. Overview: 2-3 sentences covering total students and the overall average score.\n2. Subject Performance: compare Math, Physics and Chemistry on average score, highest score and pass rate. Name the strongest and weakest subject.\n3. School Comparison: highlight the best and lowest performing schools by average score.\n4. Grade Distribution: describe how students are spread across grades.\n5. Engagement Signals: report the top performer % and at-risk %, and name the top student.\n6. Recommendations: 3 short, actionable bullet points based on the numbers.\n\nRules:\n- Use only the numbers provided. Never invent data.\n- Keep the whole summary under 250 words.\n- Use a professional, encouraging tone and plain text with simple bullets."
+                                                                                },
+                                                                                {
+                                                                                    "type":  "HumanMessagePromptTemplate",
+                                                                                    "message":  "=Here are the KPIs:\n\nTotal students: {{ $json.metrics[\"1_totalStudents\"] }}\nOverall average score: {{ $json.metrics[\"2_overallAvgScore\"] }}\nAverage score by subject: {{ JSON.stringify($json.metrics[\"3_avgBySubject\"]) }}\nHighest score by subject: {{ JSON.stringify($json.metrics[\"4_highestScoreBySubject\"]) }}\nPass rate % by subject: {{ JSON.stringify($json.metrics[\"5_passRatePctBySubject\"]) }}\nGrade distribution: {{ JSON.stringify($json.metrics[\"6_gradeDistribution\"]) }}\nAverage score by school: {{ JSON.stringify($json.metrics[\"7_avgScoreBySchool\"]) }}\nTop performers (80+) %: {{ $json.metrics[\"8_topPerformersPct_80plus\"] }}\nAt-risk (below 40) %: {{ $json.metrics[\"9_atRiskPct_below40\"] }}\nTop student: {{ $json.metrics.topStudent.name }} (average {{ $json.metrics.topStudent.avg }})\n\nWrite the summary now."
+                                                                                }
+                                                                            ]
+                                                      },
+                                         "batching":  {
+
+                                                      }
+                                     },
+                      "id":  "091e2c42-c7d3-46ff-8e48-80e73f12e9d0",
+                      "name":  "Basic LLM Chain",
+                      "type":  "@n8n/n8n-nodes-langchain.chainLlm",
+                      "typeVersion":  1.9,
+                      "position":  [
+                                       672,
+                                       288
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "model":  "openai/gpt-oss-120b",
+                                         "options":  {
+                                                         "temperature":  0.3
+                                                     }
+                                     },
+                      "id":  "176bcd95-6d36-45bc-8491-d7fb2ed50faa",
+                      "name":  "Groq Chat Model",
+                      "type":  "@n8n/n8n-nodes-langchain.lmChatGroq",
+                      "typeVersion":  1,
+                      "position":  [
+                                       672,
+                                       544
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "mode":  "combine",
+                                         "combineBy":  "combineByPosition",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "82727e7c-8434-4ae7-9d74-dd0a5fbe0f03",
+                      "name":  "Combine Chart and Summary",
+                      "type":  "n8n-nodes-base.merge",
+                      "typeVersion":  3.2,
+                      "position":  [
+                                       1024,
+                                       256
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "sendTo":  "recipient@example.com",
+                                         "subject":  "=Student Performance Report - {{ $now.toFormat(\"dd LLL yyyy\") }}",
+                                         "message":  "=\u003cdiv style=\"font-family:Arial,sans-serif;max-width:760px;margin:auto;color:#222\"\u003e\n\u003ch1 style=\"background:#4e79a7;color:#fff;padding:16px;border-radius:6px;margin:0\"\u003eStudent Performance Analytics Report\u003c/h1\u003e\n\u003cp style=\"color:#666\"\u003eGenerated {{ $now.toFormat(\"dd LLL yyyy, HH:mm\") }}\u003c/p\u003e\n\u003ctable width=\"100%\" cellpadding=\"10\" style=\"border-collapse:separate;border-spacing:8px;text-align:center\"\u003e\n\u003ctr\u003e\n\u003ctd style=\"background:#eef3f8;border-radius:6px\"\u003e\u003cb style=\"font-size:22px\"\u003e{{ $(\u0027Code in JavaScript1\u0027).item.json.kpis.totalStudents }}\u003c/b\u003e\u003cbr\u003eStudents\u003c/td\u003e\n\u003ctd style=\"background:#eef3f8;border-radius:6px\"\u003e\u003cb style=\"font-size:22px\"\u003e{{ $(\u0027Code in JavaScript1\u0027).item.json.kpis.overallAvg }}\u003c/b\u003e\u003cbr\u003eOverall avg\u003c/td\u003e\n\u003ctd style=\"background:#eaf6ea;border-radius:6px\"\u003e\u003cb style=\"font-size:22px\"\u003e{{ $(\u0027Code in JavaScript1\u0027).item.json.kpis.topPerformerPct }}%\u003c/b\u003e\u003cbr\u003eTop performers\u003c/td\u003e\n\u003ctd style=\"background:#fdecec;border-radius:6px\"\u003e\u003cb style=\"font-size:22px\"\u003e{{ $(\u0027Code in JavaScript1\u0027).item.json.kpis.atRiskPct }}%\u003c/b\u003e\u003cbr\u003eAt risk\u003c/td\u003e\n\u003c/tr\u003e\u003c/table\u003e\n\u003cp\u003e\u003cb\u003eTop student:\u003c/b\u003e {{ $(\u0027Code in JavaScript1\u0027).item.json.kpis.topStudent }} \u0026nbsp;|\u0026nbsp; \u003cb\u003eStrongest subject:\u003c/b\u003e {{ $(\u0027Code in JavaScript1\u0027).item.json.kpis.strongestSubject }} \u0026nbsp;|\u0026nbsp; \u003cb\u003eWeakest subject:\u003c/b\u003e {{ $(\u0027Code in JavaScript1\u0027).item.json.kpis.weakestSubject }}\u003c/p\u003e\n\u003ch2\u003eAI Summary\u003c/h2\u003e\n\u003cdiv style=\"background:#f8f8f8;padding:14px;border-radius:6px;line-height:1.5\"\u003e{{ String($json.text || \"\").replace(/\\n/g, \"\u003cbr\u003e\") }}\u003c/div\u003e\n\u003ch2\u003eCharts\u003c/h2\u003e\n\u003cimg src=\"{{ $(\u0027Code in JavaScript1\u0027).item.json.chartUrls.subjects }}\" style=\"width:100%;margin-bottom:12px\"\u003e\n\u003cimg src=\"{{ $(\u0027Code in JavaScript1\u0027).item.json.chartUrls.grades }}\" style=\"width:100%;margin-bottom:12px\"\u003e\n\u003cimg src=\"{{ $(\u0027Code in JavaScript1\u0027).item.json.chartUrls.schools }}\" style=\"width:100%;margin-bottom:12px\"\u003e\n\u003cimg src=\"{{ $(\u0027Code in JavaScript1\u0027).item.json.chartUrls.histogram }}\" style=\"width:100%;margin-bottom:12px\"\u003e\n\u003cimg src=\"{{ $(\u0027Code in JavaScript1\u0027).item.json.chartUrls.topStudents }}\" style=\"width:100%;margin-bottom:12px\"\u003e\n\u003cimg src=\"{{ $(\u0027Code in JavaScript1\u0027).item.json.chartUrls.radar }}\" style=\"width:100%;margin-bottom:12px\"\u003e\n\u003c/div\u003e",
+                                         "options":  {
+                                                         "appendAttribution":  false
+                                                     }
+                                     },
+                      "id":  "ac14ff96-120b-423a-9788-d6876530a357",
+                      "name":  "Send a message",
+                      "type":  "n8n-nodes-base.gmail",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       1248,
+                                       256
+                                   ],
+                      "webhookId":  "6042bf48-6f7e-45fb-ae33-d507015c4fed"
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "Google Sheets Trigger":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "Code in JavaScript",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  },
+                        "Code in JavaScript":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Code in JavaScript1",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Code in JavaScript1":  {
+                                                    "main":  [
+                                                                 [
+                                                                     {
+                                                                         "node":  "HTTP Request",
+                                                                         "type":  "main",
+                                                                         "index":  0
+                                                                     },
+                                                                     {
+                                                                         "node":  "Basic LLM Chain",
+                                                                         "type":  "main",
+                                                                         "index":  0
+                                                                     }
+                                                                 ]
+                                                             ]
+                                                },
+                        "HTTP Request":  {
+                                             "main":  [
+                                                          [
+                                                              {
+                                                                  "node":  "Combine Chart and Summary",
+                                                                  "type":  "main",
+                                                                  "index":  0
+                                                              }
+                                                          ]
+                                                      ]
+                                         },
+                        "Basic LLM Chain":  {
+                                                "main":  [
+                                                             [
+                                                                 {
+                                                                     "node":  "Combine Chart and Summary",
+                                                                     "type":  "main",
+                                                                     "index":  1
+                                                                 }
+                                                             ]
+                                                         ]
+                                            },
+                        "Groq Chat Model":  {
+                                                "ai_languageModel":  [
+                                                                         [
+                                                                             {
+                                                                                 "node":  "Basic LLM Chain",
+                                                                                 "type":  "ai_languageModel",
+                                                                                 "index":  0
+                                                                             }
+                                                                         ]
+                                                                     ]
+                                            },
+                        "Combine Chart and Summary":  {
+                                                          "main":  [
+                                                                       [
+                                                                           {
+                                                                               "node":  "Send a message",
+                                                                               "type":  "main",
+                                                                               "index":  0
+                                                                           }
+                                                                       ]
+                                                                   ]
+                                                      }
+                    },
+    "active":  true,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate"
+                 },
+    "versionId":  "eb2c7b08-ea1a-4105-952d-75b34647b630",
+    "meta":  {
+                 "templateCredsSetupCompleted":  true,
+                 "instanceId":  "536621738e84266abec797c86bf39798df825d7baa66b1ae37af686293a3c8f7"
+             },
+    "nodeGroups":  [
+
+                   ],
+    "id":  "C7wk5SqDNylRvEhP",
+    "tags":  [
+
+             ]
+}
+

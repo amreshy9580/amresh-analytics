@@ -1,0 +1,851 @@
+﻿{
+    "name":  "Student Dashboard Email Request Auto-Reply",
+    "nodes":  [
+                  {
+                      "parameters":  {
+                                         "pollTimes":  {
+                                                           "item":  [
+                                                                        {
+                                                                            "mode":  "everyMinute"
+                                                                        }
+                                                                    ]
+                                                       },
+                                         "simple":  false,
+                                         "filters":  {
+                                                         "q":  "\"Student Performance Summary Dashboard\" -from:me",
+                                                         "readStatus":  "unread"
+                                                     },
+                                         "options":  {
+                                                         "downloadAttachments":  false
+                                                     }
+                                     },
+                      "id":  "7724712b-2330-4190-b878-62be3b2a7576",
+                      "name":  "Dashboard Request Email",
+                      "type":  "n8n-nodes-base.gmailTrigger",
+                      "typeVersion":  1.4,
+                      "position":  [
+                                       1008,
+                                       -1648
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "a1",
+                                                                                     "name":  "messageId",
+                                                                                     "value":  "={{ $json.id }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "a2",
+                                                                                     "name":  "threadId",
+                                                                                     "value":  "={{ $json.threadId }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "a3",
+                                                                                     "name":  "senderEmail",
+                                                                                     "value":  "={{ String(($json.from \u0026\u0026 $json.from.value \u0026\u0026 $json.from.value[0] \u0026\u0026 $json.from.value[0].address) || (String($json.From || \"\").match(/\u003c([^\u003e]+)\u003e/) || [])[1] || $json.From || \"\").trim().toLowerCase() }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "a4",
+                                                                                     "name":  "senderName",
+                                                                                     "value":  "={{ String(($json.from \u0026\u0026 $json.from.value \u0026\u0026 $json.from.value[0] \u0026\u0026 $json.from.value[0].name) || String($json.From || \"\").replace(/\u003c[^\u003e]+\u003e/, \"\").replace(/\"/g, \"\").trim() || \"there\").trim() }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "a5",
+                                                                                     "name":  "subject",
+                                                                                     "value":  "={{ $json.subject || $json.Subject || \"\" }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "a6",
+                                                                                     "name":  "headers",
+                                                                                     "value":  "={{ $json.headers || {} }}",
+                                                                                     "type":  "object"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "a7",
+                                                                                     "name":  "bodyText",
+                                                                                     "value":  "={{ String($json.text || $json.snippet || \"\") }}",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "706ef668-193d-48ee-aaf0-e2e1d7dfa323",
+                      "name":  "Extract Requester",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.4,
+                      "position":  [
+                                       1296,
+                                       -1648
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "get",
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "mode":  "id",
+                                                             "value":  "oPyDWSou0N6cl9FI",
+                                                             "cachedResultName":  "dashboard authorized senders"
+                                                         },
+                                         "returnAll":  true
+                                     },
+                      "id":  "58061275-bd72-433b-a4ca-bd5dbe3b718f",
+                      "name":  "Load Authorized Senders",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       1520,
+                                       -1648
+                                   ],
+                      "executeOnce":  true,
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "get",
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "mode":  "id",
+                                                             "value":  "0kxEXK9Ej3pKNkG6",
+                                                             "cachedResultName":  "dashboard request log"
+                                                         },
+                                         "matchType":  "allConditions",
+                                         "filters":  {
+                                                         "conditions":  [
+                                                                            {
+                                                                                "keyName":  "processed_at",
+                                                                                "condition":  "gte",
+                                                                                "keyValue":  "={{ $now.minus({ days: 7 }).toISO() }}"
+                                                                            }
+                                                                        ]
+                                                     },
+                                         "returnAll":  true
+                                     },
+                      "id":  "e458d7fb-6683-44f0-ba91-fe7fdfa70cbb",
+                      "name":  "Load Recent Request Log",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       1744,
+                                       -1408
+                                   ],
+                      "executeOnce":  true,
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "// Decide what to do with each incoming request: dashboard | not_authorized | skip\n// Guards: allowlist, sender authentication, auto-reply / bulk mail, duplicate message ids, per-sender rate limits.\nconst REQUEST_PHRASE = \u0027student performance summary dashboard\u0027;\nconst DASHBOARD_COOLDOWN_MINUTES = 5;      // one dashboard per sender per 5 minutes\nconst NOT_AUTHORIZED_COOLDOWN_HOURS = 24;  // at most one refusal per sender per 24 hours\n\nconst requests = $(\u0027Extract Requester\u0027).all().map((i) =\u003e i.json);\nconst allowRows = $(\u0027Load Authorized Senders\u0027).all().map((i) =\u003e i.json).filter((r) =\u003e r \u0026\u0026 r.email);\nconst logRows = $(\u0027Load Recent Request Log\u0027).all().map((i) =\u003e i.json).filter((r) =\u003e r \u0026\u0026 r.message_id);\n\nconst allow = new Set(allowRows.filter((r) =\u003e r.active === true).map((r) =\u003e String(r.email).trim().toLowerCase()));\nconst now = Date.now();\nconst ts = (v) =\u003e { const t = new Date(v).getTime(); return Number.isFinite(t) ? t : 0; };\nconst seenIds = new Set(logRows.map((r) =\u003e String(r.message_id)));\nconst lastSent = (sender, decision) =\u003e Math.max(0, ...logRows.filter((r) =\u003e String(r.sender_email || \u0027\u0027).toLowerCase() === sender \u0026\u0026 r.decision === decision).map((r) =\u003e ts(r.processed_at)));\n\nconst headerVal = (h, name) =\u003e {\n  if (!h || typeof h !== \u0027object\u0027) return \u0027\u0027;\n  const v = h[name];\n  if (v === undefined || v === null) return \u0027\u0027;\n  const s = Array.isArray(v) ? v.join(\u0027 \u0027) : String(v);\n  return s.replace(new RegExp(\u0027^\u0027 + name + \u0027:\\\\s*\u0027, \u0027i\u0027), \u0027\u0027).trim();\n};\nconst EMAIL = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n// New text written by the sender: drop everything from the reply header (\"On ... wrote:\") and any quoted \"\u003e\" lines\nconst newText = (t) =\u003e {\n  let s = String(t || \u0027\u0027);\n  const cut = s.search(/(^|\\n)\\s*(On\\s[\\s\\S]{0,250}?wrote:|-{2,}\\s*Original Message|From:\\s.+\\n\\s*Sent:)/i);\n  if (cut \u003e= 0) s = s.slice(0, cut);\n  return s.split(/\\r?\\n/).filter((l) =\u003e !/^\\s*\u003e/.test(l)).join(\u0027 \u0027);\n};\nconst norm = (s) =\u003e String(s || \u0027\u0027).toLowerCase().replace(/\\s+/g, \u0027 \u0027);\nconst batchDashboard = new Set();\nconst batchRefused = new Set();\nconst batchIds = new Set();\n\nconst out = requests.map((r) =\u003e {\n  const sender = String(r.senderEmail || \u0027\u0027).trim().toLowerCase();\n  const h = r.headers || {};\n  const subject = String(r.subject || \u0027\u0027);\n  const result = (decision, reason) =\u003e ({ json: { ...r, senderEmail: sender, decision, reason, headers: undefined } });\n\n  if (!r.messageId) return result(\u0027skip\u0027, \u0027missing message id\u0027);\n  if (seenIds.has(String(r.messageId)) || batchIds.has(r.messageId)) return result(\u0027skip\u0027, \u0027duplicate: message already processed\u0027);\n  batchIds.add(r.messageId);\n  if (!EMAIL.test(sender)) return result(\u0027skip\u0027, \u0027invalid sender address\u0027);\n\n  // Loop / auto-reply protection\n  const autoSubmitted = headerVal(h, \u0027auto-submitted\u0027).toLowerCase();\n  const precedence = headerVal(h, \u0027precedence\u0027).toLowerCase();\n  const local = sender.split(\u0027@\u0027)[0];\n  if (autoSubmitted \u0026\u0026 autoSubmitted !== \u0027no\u0027) return result(\u0027skip\u0027, \u0027auto-generated message (Auto-Submitted: \u0027 + autoSubmitted + \u0027)\u0027);\n  if (/^(bulk|junk|list|auto_reply)$/.test(precedence)) return result(\u0027skip\u0027, \u0027bulk or list mail (Precedence: \u0027 + precedence + \u0027)\u0027);\n  if (headerVal(h, \u0027list-id\u0027) || headerVal(h, \u0027list-unsubscribe\u0027)) return result(\u0027skip\u0027, \u0027mailing-list message\u0027);\n  if (headerVal(h, \u0027x-autoreply\u0027) || headerVal(h, \u0027x-autorespond\u0027)) return result(\u0027skip\u0027, \u0027auto-responder message\u0027);\n  if (/^(mailer-daemon|postmaster|no-?reply|do-?not-?reply|bounce[s]?)([+.-]|$)/.test(local)) return result(\u0027skip\u0027, \u0027system sender (\u0027 + local + \u0027)\u0027);\n  if (/^\\s*(auto(matic)?[ -]?reply|out of (the )?office|autoreply|auto:|undeliverable|delivery status notification)/i.test(subject)) return result(\u0027skip\u0027, \u0027auto-reply subject\u0027);\n  const returnPath = headerVal(h, \u0027return-path\u0027);\n  if (returnPath === \u0027\u003c\u003e\u0027) return result(\u0027skip\u0027, \u0027bounce (empty Return-Path)\u0027);\n\n  // The request phrase must be in the subject or in the sender\u0027s own new text, not only in a quoted earlier dashboard\n  if (!norm(subject).includes(REQUEST_PHRASE) \u0026\u0026 !norm(newText(r.bodyText)).includes(REQUEST_PHRASE)) return result(\u0027skip\u0027, \u0027request phrase only appears in quoted text (reply to an earlier dashboard)\u0027);\n\n  // Sender authentication (anti-spoofing) using Gmail\u0027s Authentication-Results header\n  const auth = headerVal(h, \u0027authentication-results\u0027).toLowerCase();\n  const authPass = /\\b(dkim|spf|dmarc)=pass\\b/.test(auth);\n  const dmarcFail = /\\bdmarc=fail\\b/.test(auth);\n  const authorizedAddress = allow.has(sender);\n\n  if (authorizedAddress \u0026\u0026 authPass \u0026\u0026 !dmarcFail) {\n    if (batchDashboard.has(sender)) return result(\u0027skip\u0027, \u0027rate limited: another request from this sender in the same batch\u0027);\n    if (now - lastSent(sender, \u0027dashboard_sent\u0027) \u003c DASHBOARD_COOLDOWN_MINUTES * 60000) return result(\u0027skip\u0027, \u0027rate limited: dashboard sent to this sender in the last \u0027 + DASHBOARD_COOLDOWN_MINUTES + \u0027 minutes\u0027);\n    batchDashboard.add(sender);\n    return result(\u0027dashboard\u0027, \u0027authorized sender, authentication passed\u0027);\n  }\n  const why = !authorizedAddress ? \u0027sender not on allowlist\u0027 : (dmarcFail ? \u0027sender authentication failed (DMARC)\u0027 : \u0027sender authentication could not be verified\u0027);\n  if (dmarcFail) return result(\u0027skip\u0027, why + \u0027; no reply sent to a possibly spoofed address\u0027);\n  if (batchRefused.has(sender) || now - lastSent(sender, \u0027not_authorized_sent\u0027) \u003c NOT_AUTHORIZED_COOLDOWN_HOURS * 3600000) return result(\u0027skip\u0027, why + \u0027; refusal already sent in the last \u0027 + NOT_AUTHORIZED_COOLDOWN_HOURS + \u0027h\u0027);\n  batchRefused.add(sender);\n  return result(\u0027not_authorized\u0027, why);\n});\n\nreturn out;\n"
+                                     },
+                      "id":  "3315d01f-1d80-40f6-8239-7fd95d110e26",
+                      "name":  "Screen Request",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1968,
+                                       -1408
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "rules":  {
+                                                       "values":  [
+                                                                      {
+                                                                          "conditions":  {
+                                                                                             "options":  {
+                                                                                                             "caseSensitive":  true,
+                                                                                                             "leftValue":  "",
+                                                                                                             "typeValidation":  "strict",
+                                                                                                             "version":  1
+                                                                                                         },
+                                                                                             "conditions":  [
+                                                                                                                {
+                                                                                                                    "leftValue":  "={{ $json.decision }}",
+                                                                                                                    "operator":  {
+                                                                                                                                     "type":  "string",
+                                                                                                                                     "operation":  "equals"
+                                                                                                                                 },
+                                                                                                                    "rightValue":  "dashboard"
+                                                                                                                }
+                                                                                                            ],
+                                                                                             "combinator":  "and"
+                                                                                         },
+                                                                          "renameOutput":  true,
+                                                                          "outputKey":  "Send dashboard"
+                                                                      },
+                                                                      {
+                                                                          "conditions":  {
+                                                                                             "options":  {
+                                                                                                             "caseSensitive":  true,
+                                                                                                             "leftValue":  "",
+                                                                                                             "typeValidation":  "strict",
+                                                                                                             "version":  1
+                                                                                                         },
+                                                                                             "conditions":  [
+                                                                                                                {
+                                                                                                                    "leftValue":  "={{ $json.decision }}",
+                                                                                                                    "operator":  {
+                                                                                                                                     "type":  "string",
+                                                                                                                                     "operation":  "equals"
+                                                                                                                                 },
+                                                                                                                    "rightValue":  "not_authorized"
+                                                                                                                }
+                                                                                                            ],
+                                                                                             "combinator":  "and"
+                                                                                         },
+                                                                          "renameOutput":  true,
+                                                                          "outputKey":  "Not authorized"
+                                                                      }
+                                                                  ]
+                                                   },
+                                         "options":  {
+                                                         "fallbackOutput":  "extra",
+                                                         "renameFallbackOutput":  "Skip"
+                                                     }
+                                     },
+                      "id":  "ff6d40fb-6ef9-4241-91bc-91267aaf434e",
+                      "name":  "Route Request",
+                      "type":  "n8n-nodes-base.switch",
+                      "typeVersion":  3.2,
+                      "position":  [
+                                       2192,
+                                       -1424
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "id",
+                                                            "value":  "1yy8MDm9l39fsngDORMOkrzA9a2dzGCN6pu22pQRajSM",
+                                                            "cachedResultName":  "Student_Dataset"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "id",
+                                                           "value":  "533576470",
+                                                           "cachedResultName":  "student_dataset"
+                                                       },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "50828815-45f5-4755-bc1f-e668861a4eb4",
+                      "name":  "Read Student Data",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       2672,
+                                       -1600
+                                   ],
+                      "executeOnce":  true,
+                      "retryOnFail":  true,
+                      "maxTries":  3,
+                      "waitBetweenTries":  3000
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "// Validate every student record from the live sheet.\n// Output: one item per sheet row with is_valid + issues. Phone and address are dropped (not needed for analytics).\nconst SUBJECTS = [\u0027math\u0027, \u0027physics\u0027, \u0027chemistry\u0027];\nconst REQUIRED_COLUMNS = [\u0027student_names\u0027, \u0027roll_no\u0027, \u0027grade\u0027, \u0027math\u0027, \u0027physics\u0027, \u0027chemistry\u0027];\nconst NULL_LIKES = new Set([\u0027\u0027, \u0027null\u0027, \u0027undefined\u0027, \u0027n/a\u0027, \u0027na\u0027, \u0027nan\u0027, \u0027-\u0027, \u0027--\u0027]);\nconst NUMERIC = /^-?\\d+(\\.\\d+)?$/;\n\nconst normKey = (k) =\u003e String(k).trim().toLowerCase().replace(/[^a-z0-9]+/g, \u0027_\u0027).replace(/^_|_$/g, \u0027\u0027);\nconst str = (v) =\u003e {\n  if (v === undefined || v === null) return null;\n  const s = String(v).replace(/\\s+/g, \u0027 \u0027).trim();\n  return NULL_LIKES.has(s.toLowerCase()) ? null : s;\n};\n\nconst raw = $input.all().map((i) =\u003e i.json).filter((j) =\u003e j \u0026\u0026 Object.keys(j).length \u003e 0);\nif (raw.length === 0) throw new Error(\u0027Student sheet returned no rows. Dashboard not generated.\u0027);\n\nconst present = new Set();\nfor (const r of raw) for (const k of Object.keys(r)) present.add(normKey(k));\nconst missingColumns = REQUIRED_COLUMNS.filter((c) =\u003e !present.has(c));\nif (missingColumns.length) throw new Error(\u0027Student sheet is missing required columns: \u0027 + missingColumns.join(\u0027, \u0027));\n\nconst records = raw.map((src) =\u003e {\n  const r = {};\n  for (const [k, v] of Object.entries(src)) r[normKey(k)] = v;\n  const rec = {\n    row_number: r.row_number ?? null,\n    roll_no: str(r.roll_no),\n    student_name: str(r.student_names),\n    grade: str(r.grade) ? str(r.grade).toUpperCase() : null,\n    comment: str(r.comment),\n    school_name: str(r.school_name),\n    issues: [],\n    warnings: [],\n  };\n  const dataCols = [\u0027student_names\u0027, \u0027roll_no\u0027, \u0027grade\u0027, \u0027math\u0027, \u0027physics\u0027, \u0027chemistry\u0027, \u0027comment\u0027, \u0027school_name\u0027];\n  rec.empty_row = dataCols.every((c) =\u003e str(r[c]) === null);\n  for (const s of SUBJECTS) {\n    const v = str(r[s]);\n    if (v === null) { rec[s] = null; rec.issues.push(\u0027missing_\u0027 + s); continue; }\n    if (!NUMERIC.test(v)) { rec[s] = null; rec.issues.push(\u0027non_numeric_\u0027 + s); continue; }\n    const n = Number(v);\n    rec[s] = n;\n    if (n \u003c 0 || n \u003e 100) rec.issues.push(\u0027out_of_range_\u0027 + s);\n  }\n  if (!rec.roll_no) rec.issues.push(\u0027missing_roll_no\u0027);\n  if (!rec.student_name) rec.issues.push(\u0027missing_student_name\u0027);\n  if (!rec.grade) rec.issues.push(\u0027missing_grade\u0027);\n  if (!rec.school_name) rec.warnings.push(\u0027missing_school_name\u0027);\n  if (!rec.comment) rec.warnings.push(\u0027missing_comment\u0027);\n  if (rec.empty_row) { rec.issues = [\u0027empty_row\u0027]; rec.warnings = []; }\n  return rec;\n});\n\n// Duplicate detection by roll number\nconst byRoll = new Map();\nrecords.forEach((rec, idx) =\u003e {\n  if (rec.issues.length || !rec.roll_no) return;\n  if (!byRoll.has(rec.roll_no)) byRoll.set(rec.roll_no, []);\n  byRoll.get(rec.roll_no).push(idx);\n});\nfor (const idxs of byRoll.values()) {\n  if (idxs.length \u003c 2) continue;\n  const sig = (rec) =\u003e [rec.student_name, rec.grade].concat(SUBJECTS.map((s) =\u003e rec[s])).join(\u0027|\u0027);\n  const sigs = new Set(idxs.map((i) =\u003e sig(records[i])));\n  if (sigs.size === 1) {\n    idxs.slice(1).forEach((i) =\u003e records[i].issues.push(\u0027duplicate_exact\u0027));\n  } else {\n    idxs.forEach((i) =\u003e records[i].issues.push(\u0027duplicate_conflict\u0027));\n  }\n}\n\nreturn records.map((rec) =\u003e ({ json: { ...rec, is_valid: rec.issues.length === 0 } }));\n"
+                                     },
+                      "id":  "82876557-a963-483e-abbb-5c5fc6c538d7",
+                      "name":  "Clean Student Data",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       2896,
+                                       -1600
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "// Compute validated analytics + structured JSON report + chart URLs.\n// Thresholds are unchanged from the previous workflow version (pass mark 40, top performer \u003e= 80, at risk \u003c 40).\nconst PASS_MARK = 40;\nconst TOP_PERFORMER_MIN_AVG = 80;\nconst AT_RISK_MAX_AVG_EXCLUSIVE = 40;\nconst SUBJECTS = [\u0027math\u0027, \u0027physics\u0027, \u0027chemistry\u0027];\nconst LABEL = { math: \u0027Math\u0027, physics: \u0027Physics\u0027, chemistry: \u0027Chemistry\u0027 };\n\nconst all = $input.all().map((i) =\u003e i.json);\nconst valid = all.filter((r) =\u003e r.is_valid === true);\nif (valid.length === 0) throw new Error(\u0027No valid student records after validation. Dashboard not generated.\u0027);\n\nconst round2 = (n) =\u003e Math.round((n + Number.EPSILON) * 100) / 100;\nconst mean = (a) =\u003e a.reduce((s, v) =\u003e s + v, 0) / a.length;\nconst median = (a) =\u003e { const s = [...a].sort((x, y) =\u003e x - y); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };\nconst pct = (n, d) =\u003e (d ? round2((n / d) * 100) : 0);\n\n// ---- Data quality ----\nconst issueCounts = {};\nconst warningCounts = {};\nfor (const r of all) {\n  for (const i of r.issues || []) issueCounts[i] = (issueCounts[i] || 0) + 1;\n  for (const w of r.warnings || []) warningCounts[w] = (warningCounts[w] || 0) + 1;\n}\nconst dataQuality = {\n  rowsRead: all.length,\n  emptyRows: issueCounts.empty_row || 0,\n  validRecords: valid.length,\n  excludedRecords: all.length - valid.length,\n  exactDuplicateRowsRemoved: issueCounts.duplicate_exact || 0,\n  conflictingDuplicateRowsExcluded: issueCounts.duplicate_conflict || 0,\n  issueCounts,\n  warningCounts,\n  completenessPct: pct(valid.length, all.length),\n};\n\n// ---- Subjects ----\nconst subjects = {};\nfor (const s of SUBJECTS) {\n  const v = valid.map((r) =\u003e r[s]);\n  const passCount = v.filter((x) =\u003e x \u003e= PASS_MARK).length;\n  subjects[s] = {\n    count: v.length,\n    average: round2(mean(v)),\n    median: median(v),\n    min: Math.min(...v),\n    max: Math.max(...v),\n    passCount,\n    failCount: v.length - passCount,\n    passRatePct: pct(passCount, v.length),\n  };\n}\nconst bySubjectAvg = [...SUBJECTS].sort((a, b) =\u003e subjects[b].average - subjects[a].average);\nconst strongest = bySubjectAvg[0];\nconst weakest = bySubjectAvg[bySubjectAvg.length - 1];\n\n// ---- Students ----\nconst students = valid.map((r) =\u003e ({\n  roll_no: r.roll_no,\n  name: r.student_name,\n  grade: r.grade,\n  school: r.school_name || \u0027Unknown\u0027,\n  math: r.math, physics: r.physics, chemistry: r.chemistry,\n  avg: (r.math + r.physics + r.chemistry) / 3,\n  passedAll: SUBJECTS.every((s) =\u003e r[s] \u003e= PASS_MARK),\n}));\nconst n = students.length;\nconst topCount = students.filter((s) =\u003e s.avg \u003e= TOP_PERFORMER_MIN_AVG).length;\nconst riskCount = students.filter((s) =\u003e s.avg \u003c AT_RISK_MAX_AVG_EXCLUSIVE).length;\nconst passedAllCount = students.filter((s) =\u003e s.passedAll).length;\nconst sorted = [...students].sort((a, b) =\u003e b.avg - a.avg || String(a.roll_no).localeCompare(String(b.roll_no)));\nconst topAvg = sorted[0].avg;\nconst tiedTop = sorted.filter((s) =\u003e Math.abs(s.avg - topAvg) \u003c 1e-9);\nconst studentOutcomes = {\n  overallAverage: round2(mean(students.map((s) =\u003e s.avg))),\n  medianStudentAverage: round2(median(students.map((s) =\u003e s.avg))),\n  topPerformers: { rule: \u0027average \u003e= \u0027 + TOP_PERFORMER_MIN_AVG, count: topCount, pct: pct(topCount, n) },\n  atRisk: { rule: \u0027average \u003c \u0027 + AT_RISK_MAX_AVG_EXCLUSIVE, count: riskCount, pct: pct(riskCount, n) },\n  passedAllSubjects: { rule: \u0027every subject \u003e= \u0027 + PASS_MARK, count: passedAllCount, pct: pct(passedAllCount, n) },\n  failedAtLeastOneSubject: { count: n - passedAllCount, pct: pct(n - passedAllCount, n) },\n  highestAverage: round2(topAvg),\n  studentsTiedForHighest: tiedTop.length,\n};\n\n// ---- Grade distribution + reconciliation (observed ranges only, no assumed boundaries) ----\nconst gradeStats = {};\nfor (const s of students) {\n  const g = s.grade;\n  if (!gradeStats[g]) gradeStats[g] = { count: 0, minAvg: Infinity, maxAvg: -Infinity, sum: 0, comments: {} };\n  const gs = gradeStats[g];\n  gs.count++; gs.sum += s.avg;\n  gs.minAvg = Math.min(gs.minAvg, s.avg); gs.maxAvg = Math.max(gs.maxAvg, s.avg);\n}\nfor (const r of valid) {\n  const c = r.comment || \u0027(none)\u0027;\n  gradeStats[r.grade].comments[c] = (gradeStats[r.grade].comments[c] || 0) + 1;\n}\nconst gradeOrder = Object.keys(gradeStats).sort((a, b) =\u003e gradeStats[a].sum / gradeStats[a].count - gradeStats[b].sum / gradeStats[b].count);\nconst perGrade = {};\nfor (const g of gradeOrder) {\n  const gs = gradeStats[g];\n  perGrade[g] = { count: gs.count, pct: pct(gs.count, n), minAvg: round2(gs.minAvg), maxAvg: round2(gs.maxAvg), meanAvg: round2(gs.sum / gs.count), distinctComments: Object.keys(gs.comments).length };\n}\nconst overlaps = [];\nconst overlapRolls = new Set();\nfor (let i = 0; i \u003c gradeOrder.length - 1; i++) {\n  const lo = gradeOrder[i], hi = gradeOrder[i + 1];\n  if (gradeStats[lo].maxAvg \u003e= gradeStats[hi].minAvg) {\n    overlaps.push(lo + \u0027/\u0027 + hi);\n    for (const s of students) {\n      if (s.grade === lo \u0026\u0026 s.avg \u003e= gradeStats[hi].minAvg) overlapRolls.add(s.roll_no);\n      if (s.grade === hi \u0026\u0026 s.avg \u003c= gradeStats[lo].maxAvg) overlapRolls.add(s.roll_no);\n    }\n  }\n}\nconst distribution = Object.fromEntries(gradeOrder.map((g) =\u003e [g, gradeStats[g].count]));\nconst distSum = Object.values(distribution).reduce((a, b) =\u003e a + b, 0);\nconst grades = {\n  distribution,\n  orderedByObservedMeanAverage: gradeOrder,\n  perGrade,\n  reconciliation: {\n    distributionTotal: distSum,\n    matchesValidRecords: distSum === n,\n    adjacentGradeRangeOverlaps: overlaps,\n    recordsInOverlappingRanges: overlapRolls.size,\n    consistent: distSum === n \u0026\u0026 overlaps.length === 0,\n    gradesWithMultipleComments: gradeOrder.filter((g) =\u003e perGrade[g].distinctComments \u003e 1),\n    note: \u0027Grade boundaries are not defined in the sheet; consistency is checked using the observed average range of each grade.\u0027,\n  },\n};\n\n// ---- Schools ----\nconst schoolAgg = {};\nfor (const s of students) { (schoolAgg[s.school] ??= []).push(s.avg); }\nconst schoolAvg = Object.fromEntries(Object.entries(schoolAgg).map(([k, v]) =\u003e [k, { students: v.length, average: round2(mean(v)) }]));\nconst schools = { count: Object.keys(schoolAvg).length, comparisonPossible: Object.keys(schoolAvg).length \u003e 1, bySchool: schoolAvg };\n\n// ---- Histogram ----\nconst bins = [{ label: \u00270 to \u003c20\u0027, c: 0 }, { label: \u002720 to \u003c40\u0027, c: 0 }, { label: \u002740 to \u003c60\u0027, c: 0 }, { label: \u002760 to \u003c80\u0027, c: 0 }, { label: \u002780 to 100\u0027, c: 0 }];\nfor (const s of students) bins[Math.min(4, Math.max(0, Math.floor(s.avg / 20)))].c++;\nconst histogram = bins.map((b) =\u003e ({ range: b.label, students: b.c }));\n\nconst top10 = sorted.slice(0, 10).map((s) =\u003e ({ roll_no: s.roll_no, name: s.name, math: s.math, physics: s.physics, chemistry: s.chemistry, average: round2(s.avg), grade: s.grade }));\n\nconst report = {\n  schemaVersion: \u00272.0\u0027,\n  generatedAt: $now.toISO(),\n  source: { spreadsheetId: \u00271yy8MDm9l39fsngDORMOkrzA9a2dzGCN6pu22pQRajSM\u0027, sheetGid: \u0027533576470\u0027, assessmentDateAvailable: false },\n  thresholds: { passMark: PASS_MARK, topPerformerMinAverage: TOP_PERFORMER_MIN_AVG, atRiskBelowAverage: AT_RISK_MAX_AVG_EXCLUSIVE },\n  dataQuality,\n  subjects,\n  subjectRanking: { strongest, weakest, averageGapPoints: round2(subjects[strongest].average - subjects[weakest].average) },\n  studentOutcomes,\n  grades,\n  schools,\n  histogram,\n  topStudents: { highestAverage: round2(topAvg), tiedForHighest: tiedTop.map((s) =\u003e s.name), top10 },\n};\n\n// ---- Charts (QuickChart) ----\nconst mk = (cfg, w, h) =\u003e \u0027https://quickchart.io/chart?w=\u0027 + (w || 700) + \u0027\u0026h=\u0027 + (h || 400) + \u0027\u0026bkg=white\u0026c=\u0027 + encodeURIComponent(JSON.stringify(cfg));\nconst palette = [\u0027#4e79a7\u0027, \u0027#f28e2b\u0027, \u0027#e15759\u0027, \u0027#76b7b2\u0027, \u0027#59a14f\u0027, \u0027#edc948\u0027, \u0027#b07aa1\u0027, \u0027#ff9da7\u0027, \u0027#9c755f\u0027, \u0027#bab0ac\u0027];\nconst subLabels = SUBJECTS.map((s) =\u003e LABEL[s]);\nconst chartUrls = {\n  subjects: mk({ type: \u0027bar\u0027, data: { labels: subLabels, datasets: [\n    { label: \u0027Average score\u0027, data: SUBJECTS.map((s) =\u003e subjects[s].average), backgroundColor: \u0027#4e79a7\u0027 },\n    { label: \u0027Median score\u0027, data: SUBJECTS.map((s) =\u003e subjects[s].median), backgroundColor: \u0027#76b7b2\u0027 },\n    { label: \u0027Pass rate % (\u003e= \u0027 + PASS_MARK + \u0027)\u0027, data: SUBJECTS.map((s) =\u003e subjects[s].passRatePct), backgroundColor: \u0027#59a14f\u0027 },\n  ] }, options: { title: { display: true, text: \u0027Subject Performance (validated records: \u0027 + n + \u0027)\u0027 }, scales: { yAxes: [{ ticks: { beginAtZero: true, max: 100 } }] } } }),\n  grades: mk({ type: \u0027doughnut\u0027, data: { labels: gradeOrder, datasets: [{ data: gradeOrder.map((g) =\u003e distribution[g]), backgroundColor: palette }] }, options: { title: { display: true, text: \u0027Grade Distribution (from sheet Grade column)\u0027 } } }, 500, 400),\n  schools: schools.comparisonPossible ? mk({ type: \u0027horizontalBar\u0027, data: { labels: Object.keys(schoolAvg), datasets: [{ label: \u0027Average score\u0027, data: Object.values(schoolAvg).map((v) =\u003e v.average), backgroundColor: \u0027#76b7b2\u0027 }] }, options: { title: { display: true, text: \u0027Average Score by School\u0027 }, legend: { display: false }, scales: { xAxes: [{ ticks: { beginAtZero: true, max: 100 } }] } } }, 700, 450) : null,\n  histogram: mk({ type: \u0027bar\u0027, data: { labels: histogram.map((h) =\u003e h.range), datasets: [{ label: \u0027Students\u0027, data: histogram.map((h) =\u003e h.students), backgroundColor: [\u0027#e15759\u0027, \u0027#f28e2b\u0027, \u0027#edc948\u0027, \u0027#76b7b2\u0027, \u0027#59a14f\u0027] }] }, options: { title: { display: true, text: \u0027Distribution of Student Average Scores\u0027 }, legend: { display: false } } }),\n  topStudents: mk({ type: \u0027bar\u0027, data: { labels: top10.map((s) =\u003e s.name), datasets: SUBJECTS.map((s, i) =\u003e ({ label: LABEL[s], data: top10.map((t) =\u003e t[s]), backgroundColor: palette[i] })) }, options: { title: { display: true, text: \u0027Top 10 Students: Score by Subject\u0027 }, scales: { yAxes: [{ ticks: { beginAtZero: true, max: 100 } }] } } }, 700, 450),\n};\n\n// Backward-compatible fields used by the email and earlier versions\nconst kpis = {\n  totalStudents: n,\n  overallAvg: studentOutcomes.overallAverage,\n  topPerformerPct: studentOutcomes.topPerformers.pct,\n  atRiskPct: studentOutcomes.atRisk.pct,\n  passedAllPct: studentOutcomes.passedAllSubjects.pct,\n  topStudent: tiedTop.map((s) =\u003e s.name).join(\u0027, \u0027) + \u0027 (\u0027 + round2(topAvg) + \u0027)\u0027,\n  strongestSubject: LABEL[strongest],\n  weakestSubject: LABEL[weakest],\n  subjectGapPoints: report.subjectRanking.averageGapPoints,\n  rowsRead: dataQuality.rowsRead,\n  excludedRecords: dataQuality.excludedRecords,\n  gradeReconciliation: grades.reconciliation.consistent ? \u0027Consistent\u0027 : \u0027Inconsistencies found\u0027,\n  schoolCount: schools.count,\n};\nconst metrics = {\n  \u00271_totalStudents\u0027: n,\n  \u00272_overallAvgScore\u0027: studentOutcomes.overallAverage,\n  \u00273_avgBySubject\u0027: Object.fromEntries(SUBJECTS.map((s) =\u003e [s, subjects[s].average])),\n  \u00274_highestScoreBySubject\u0027: Object.fromEntries(SUBJECTS.map((s) =\u003e [s, subjects[s].max])),\n  \u00275_passRatePctBySubject\u0027: Object.fromEntries(SUBJECTS.map((s) =\u003e [s, subjects[s].passRatePct])),\n  \u00276_gradeDistribution\u0027: distribution,\n  \u00277_avgScoreBySchool\u0027: Object.fromEntries(Object.entries(schoolAvg).map(([k, v]) =\u003e [k, v.average])),\n  \u00278_topPerformersPct_80plus\u0027: studentOutcomes.topPerformers.pct,\n  \u00279_atRiskPct_below40\u0027: studentOutcomes.atRisk.pct,\n  topStudent: { name: tiedTop.map((s) =\u003e s.name).join(\u0027, \u0027), avg: round2(topAvg) },\n};\n\n// Name-free copy of the metrics for the AI model\nconst aiInput = {\n  thresholds: report.thresholds,\n  dataQuality: { rowsRead: dataQuality.rowsRead, validRecords: dataQuality.validRecords, excludedRecords: dataQuality.excludedRecords, exactDuplicateRowsRemoved: dataQuality.exactDuplicateRowsRemoved, conflictingDuplicateRowsExcluded: dataQuality.conflictingDuplicateRowsExcluded, issueCounts, completenessPct: dataQuality.completenessPct, assessmentDateAvailable: false },\n  subjects,\n  subjectRanking: report.subjectRanking,\n  studentOutcomes,\n  grades: { distribution, perGrade, reconciliation: grades.reconciliation },\n  schools: { count: schools.count, comparisonPossible: schools.comparisonPossible, bySchool: schoolAvg },\n  histogram,\n};\n\nreturn [{ json: { report, aiInput, kpis, metrics, chartUrls } }];\n"
+                                     },
+                      "id":  "cfb781d6-a6a9-431e-b417-ba06a932c701",
+                      "name":  "Compute KPIs",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       3120,
+                                       -1600
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "promptType":  "define",
+                                         "text":  "=Generate the student performance summary from the calculated metrics provided.",
+                                         "messages":  {
+                                                          "messageValues":  [
+                                                                                {
+                                                                                    "message":  "=You are an education data analyst writing a concise performance summary for school administrators and teachers.\n\nYou will receive one JSON object of metrics that were calculated and validated by code from the live student sheet. It is the only source of truth.\n\nDefinitions come from the \"thresholds\" object: a subject is passed when its score is at least passMark; a top performer has a student average of at least topPerformerMinAverage; an at-risk student has a student average below atRiskBelowAverage. A student average is the mean of Math, Physics and Chemistry.\n\nWrite the summary in this structure:\n1. Overview: valid records, overall average and median student average.\n2. Data Quality: rows read, valid and excluded records with the reasons in issueCounts, and duplicates removed or excluded. If nothing was excluded, say every record passed validation.\n3. Subject Performance: average, median and pass rate for Math, Physics and Chemistry. Name the strongest and weakest subject and state averageGapPoints. Do not overstate small gaps.\n4. Student Outcomes: counts and percentages for top performers, at-risk students, students who passed all subjects and students who failed at least one subject.\n5. Grade Distribution: count and percentage for each grade, and the reconciliation result (consistent, or the overlapping grades and number of records affected). Grade boundaries are not defined in the data, so describe only the observed average ranges.\n6. School Coverage: if schools.comparisonPossible is false, state that the data covers a single school so no school comparison is possible. Otherwise compare the schools.\n7. Recommendations: 3 short, actionable bullet points, each tied to a specific number from the JSON.\n\nRules:\n- Use only numbers that appear in the JSON. Do not calculate, estimate or invent any other statistic, benchmark, grade boundary or date.\n- The data has no assessment date: never describe trends, improvement, decline or change over time.\n- Do not mention or guess individual students.\n- Keep the whole summary under 300 words.\n- Use a professional, encouraging tone. Plain text only, with \"-\" bullets. No markdown symbols such as # or **."
+                                                                                },
+                                                                                {
+                                                                                    "type":  "HumanMessagePromptTemplate",
+                                                                                    "message":  "=Calculated metrics (JSON):\n\n{{ JSON.stringify($json.aiInput, null, 1) }}\n\nWrite the summary now."
+                                                                                }
+                                                                            ]
+                                                      },
+                                         "batching":  {
+
+                                                      }
+                                     },
+                      "id":  "5859c459-6c55-40d5-bc01-4d75b41ccd7f",
+                      "name":  "Generate AI Summary",
+                      "type":  "@n8n/n8n-nodes-langchain.chainLlm",
+                      "typeVersion":  1.9,
+                      "position":  [
+                                       3344,
+                                       -1600
+                                   ],
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "onError":  "continueRegularOutput"
+                  },
+                  {
+                      "parameters":  {
+                                         "model":  "openai/gpt-oss-120b",
+                                         "options":  {
+                                                         "temperature":  0.3
+                                                     }
+                                     },
+                      "id":  "b1d3144d-dfc0-45b6-a6ad-f928303cbc4d",
+                      "name":  "Groq Chat Model",
+                      "type":  "@n8n/n8n-nodes-langchain.lmChatGroq",
+                      "typeVersion":  1,
+                      "position":  [
+                                       3424,
+                                       -1376
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "// One reply item per authorized, screened request\nreturn $(\u0027Screen Request\u0027).all()\n  .filter((r) =\u003e r.json.decision === \u0027dashboard\u0027)\n  .map((r) =\u003e ({ json: r.json, pairedItem: { item: 0 } }));"
+                                     },
+                      "id":  "4628709b-78cf-49a7-91ca-ed969816df6a",
+                      "name":  "Prepare Replies",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       3872,
+                                       -864
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "reply",
+                                         "messageId":  "={{ $json.messageId }}",
+                                         "message":  "=\u003cdiv style=\"font-family:Arial,sans-serif;max-width:760px;margin:auto;color:#222\"\u003e\n\u003cp\u003eHi {{ String($json.senderName || \"there\").replace(/\u0026/g, \"\u0026amp;\").replace(/\u003c/g, \"\u0026lt;\").replace(/\u003e/g, \"\u0026gt;\") }},\u003c/p\u003e\n\u003cp\u003eThank you for your request. Here is the latest Student Performance Summary Dashboard.\u003c/p\u003e\n\u003ch1 style=\"background:#4e79a7;color:#fff;padding:16px;border-radius:6px;margin:0\"\u003eStudent Performance Summary Dashboard\u003c/h1\u003e\n\u003cp style=\"color:#666\"\u003eGenerated {{ $now.toFormat(\"dd LLL yyyy, HH:mm\") }} IST from the live Google Sheet \u0026middot; {{ $(\u0027Compute KPIs\u0027).first().json.kpis.rowsRead }} rows read, {{ $(\u0027Compute KPIs\u0027).first().json.kpis.totalStudents }} valid, {{ $(\u0027Compute KPIs\u0027).first().json.kpis.excludedRecords }} excluded \u0026middot; Grade check: {{ $(\u0027Compute KPIs\u0027).first().json.kpis.gradeReconciliation }}\u003c/p\u003e\n\u003ctable width=\"100%\" cellpadding=\"10\" style=\"border-collapse:separate;border-spacing:8px;text-align:center\"\u003e\n\u003ctr\u003e\n\u003ctd style=\"background:#eef3f8;border-radius:6px\"\u003e\u003cb style=\"font-size:22px\"\u003e{{ $(\u0027Compute KPIs\u0027).first().json.kpis.totalStudents }}\u003c/b\u003e\u003cbr\u003eStudents\u003c/td\u003e\n\u003ctd style=\"background:#eef3f8;border-radius:6px\"\u003e\u003cb style=\"font-size:22px\"\u003e{{ $(\u0027Compute KPIs\u0027).first().json.kpis.overallAvg }}\u003c/b\u003e\u003cbr\u003eOverall avg\u003c/td\u003e\n\u003ctd style=\"background:#eef3f8;border-radius:6px\"\u003e\u003cb style=\"font-size:22px\"\u003e{{ $(\u0027Compute KPIs\u0027).first().json.kpis.passedAllPct }}%\u003c/b\u003e\u003cbr\u003ePassed all subjects\u003c/td\u003e\n\u003ctd style=\"background:#eaf6ea;border-radius:6px\"\u003e\u003cb style=\"font-size:22px\"\u003e{{ $(\u0027Compute KPIs\u0027).first().json.kpis.topPerformerPct }}%\u003c/b\u003e\u003cbr\u003eTop performers\u003c/td\u003e\n\u003ctd style=\"background:#fdecec;border-radius:6px\"\u003e\u003cb style=\"font-size:22px\"\u003e{{ $(\u0027Compute KPIs\u0027).first().json.kpis.atRiskPct }}%\u003c/b\u003e\u003cbr\u003eAt risk\u003c/td\u003e\n\u003c/tr\u003e\u003c/table\u003e\n\u003cp\u003e\u003cb\u003eTop student(s):\u003c/b\u003e {{ $(\u0027Compute KPIs\u0027).first().json.kpis.topStudent }} \u0026nbsp;|\u0026nbsp; \u003cb\u003eStrongest subject:\u003c/b\u003e {{ $(\u0027Compute KPIs\u0027).first().json.kpis.strongestSubject }} \u0026nbsp;|\u0026nbsp; \u003cb\u003eWeakest subject:\u003c/b\u003e {{ $(\u0027Compute KPIs\u0027).first().json.kpis.weakestSubject }} (gap {{ $(\u0027Compute KPIs\u0027).first().json.kpis.subjectGapPoints }} points)\u003c/p\u003e\n\u003cp style=\"color:#666;font-size:12px\"\u003ePass = subject score of 40 or more. Top performer = average of 80 or more. At risk = average below 40. The dataset has no assessment date, so no trends over time are shown.\u003c/p\u003e\n\u003ch2\u003eAI Summary\u003c/h2\u003e\n\u003cdiv style=\"background:#f8f8f8;padding:14px;border-radius:6px;line-height:1.5\"\u003e{{ String($(\u0027Generate AI Summary\u0027).first().json.text || \"AI summary is temporarily unavailable. All figures above were calculated directly from the sheet.\").replace(/\u0026/g, \"\u0026amp;\").replace(/\u003c/g, \"\u0026lt;\").replace(/\u003e/g, \"\u0026gt;\").replace(/\\n/g, \"\u003cbr\u003e\") }}\u003c/div\u003e\n\u003ch2\u003eCharts\u003c/h2\u003e\n\u003cimg src=\"{{ $(\u0027Compute KPIs\u0027).first().json.chartUrls.subjects }}\" style=\"width:100%;margin-bottom:12px\"\u003e\n\u003cimg src=\"{{ $(\u0027Compute KPIs\u0027).first().json.chartUrls.grades }}\" style=\"width:100%;margin-bottom:12px\"\u003e\n{{ $(\u0027Compute KPIs\u0027).first().json.chartUrls.schools ? \u0027\u003cimg src=\"\u0027 + $(\u0027Compute KPIs\u0027).first().json.chartUrls.schools + \u0027\" style=\"width:100%;margin-bottom:12px\"\u003e\u0027 : \u0027\u003cp style=\"color:#666\"\u003eSchool comparison omitted: the dataset contains a single school (\u0027 + Object.keys($(\u0027Compute KPIs\u0027).first().json.report.schools.bySchool).join(\u0027, \u0027) + \u0027).\u003c/p\u003e\u0027 }}\n\u003cimg src=\"{{ $(\u0027Compute KPIs\u0027).first().json.chartUrls.histogram }}\" style=\"width:100%;margin-bottom:12px\"\u003e\n\u003cimg src=\"{{ $(\u0027Compute KPIs\u0027).first().json.chartUrls.topStudents }}\" style=\"width:100%;margin-bottom:12px\"\u003e\n\u003c/div\u003e\n",
+                                         "options":  {
+                                                         "appendAttribution":  false,
+                                                         "replyToSenderOnly":  true
+                                                     }
+                                     },
+                      "id":  "519b156b-7203-492d-9c8e-ad38da372645",
+                      "name":  "Reply With Dashboard",
+                      "type":  "n8n-nodes-base.gmail",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       4096,
+                                       -864
+                                   ],
+                      "webhookId":  "c9f59e3f-6a4f-4890-9f53-4e2690ff7903"
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "markAsRead",
+                                         "messageId":  "={{ $(\u0027Prepare Replies\u0027).item.json.messageId }}"
+                                     },
+                      "id":  "5e91fb37-a6bb-4401-9d2c-fe842d2296a3",
+                      "name":  "Mark Request as Read",
+                      "type":  "n8n-nodes-base.gmail",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       4320,
+                                       -864
+                                   ],
+                      "webhookId":  "e98e47e6-b40d-4298-825b-9fc403fcbbce"
+                  },
+                  {
+                      "parameters":  {
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "mode":  "id",
+                                                             "value":  "0kxEXK9Ej3pKNkG6",
+                                                             "cachedResultName":  "dashboard request log"
+                                                         },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "value":  {
+                                                                       "message_id":  "={{ $(\u0027Prepare Replies\u0027).item.json.messageId }}",
+                                                                       "thread_id":  "={{ $(\u0027Prepare Replies\u0027).item.json.threadId }}",
+                                                                       "sender_email":  "={{ $(\u0027Prepare Replies\u0027).item.json.senderEmail }}",
+                                                                       "decision":  "dashboard_sent",
+                                                                       "reason":  "={{ $(\u0027Prepare Replies\u0027).item.json.reason }}",
+                                                                       "processed_at":  "={{ $now.toISO() }}"
+                                                                   },
+                                                         "matchingColumns":  [
+
+                                                                             ],
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "message_id",
+                                                                            "displayName":  "message_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "thread_id",
+                                                                            "displayName":  "thread_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "sender_email",
+                                                                            "displayName":  "sender_email",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "decision",
+                                                                            "displayName":  "decision",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "reason",
+                                                                            "displayName":  "reason",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "processed_at",
+                                                                            "displayName":  "processed_at",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "dateTime",
+                                                                            "canBeUsedToMatch":  true
+                                                                        }
+                                                                    ]
+                                                     },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "346ad609-5fe2-4f37-8f11-4b1d46a31bce",
+                      "name":  "Log Dashboard Reply",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       4544,
+                                       -864
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "reply",
+                                         "messageId":  "={{ $json.messageId }}",
+                                         "message":  "\u003cp\u003eHello,\u003c/p\u003e\u003cp\u003eThank you for your message. This email address is not authorized to receive the student performance dashboard, so no data has been sent.\u003c/p\u003e\u003cp\u003eIf you believe this is a mistake, please contact the dashboard owner.\u003c/p\u003e",
+                                         "options":  {
+                                                         "appendAttribution":  false,
+                                                         "replyToSenderOnly":  true
+                                                     }
+                                     },
+                      "id":  "34b7aff9-3eac-4f30-a688-99b63f700603",
+                      "name":  "Reply Not Authorized",
+                      "type":  "n8n-nodes-base.gmail",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       1584,
+                                       -640
+                                   ],
+                      "webhookId":  "85abc412-4e24-4ad7-a39e-981854cfb9a1"
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "markAsRead",
+                                         "messageId":  "={{ $(\u0027Screen Request\u0027).item.json.messageId }}"
+                                     },
+                      "id":  "31d4ab33-4944-4afb-8b83-bd02ed3869f7",
+                      "name":  "Mark Handled Request as Read",
+                      "type":  "n8n-nodes-base.gmail",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       3152,
+                                       -640
+                                   ],
+                      "webhookId":  "8ea1d2d0-bdb0-41a5-8042-6b8c6e0cdce9"
+                  },
+                  {
+                      "parameters":  {
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "mode":  "id",
+                                                             "value":  "0kxEXK9Ej3pKNkG6",
+                                                             "cachedResultName":  "dashboard request log"
+                                                         },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "value":  {
+                                                                       "message_id":  "={{ $(\u0027Screen Request\u0027).item.json.messageId }}",
+                                                                       "thread_id":  "={{ $(\u0027Screen Request\u0027).item.json.threadId }}",
+                                                                       "sender_email":  "={{ $(\u0027Screen Request\u0027).item.json.senderEmail }}",
+                                                                       "decision":  "={{ $(\u0027Screen Request\u0027).item.json.decision === \u0027not_authorized\u0027 ? \u0027not_authorized_sent\u0027 : \u0027skipped\u0027 }}",
+                                                                       "reason":  "={{ $(\u0027Screen Request\u0027).item.json.reason }}",
+                                                                       "processed_at":  "={{ $now.toISO() }}"
+                                                                   },
+                                                         "matchingColumns":  [
+
+                                                                             ],
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "message_id",
+                                                                            "displayName":  "message_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "thread_id",
+                                                                            "displayName":  "thread_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "sender_email",
+                                                                            "displayName":  "sender_email",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "decision",
+                                                                            "displayName":  "decision",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "reason",
+                                                                            "displayName":  "reason",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "processed_at",
+                                                                            "displayName":  "processed_at",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "dateTime",
+                                                                            "canBeUsedToMatch":  true
+                                                                        }
+                                                                    ]
+                                                     },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "f8fdf9d0-e81c-4ea8-82ad-e33275577656",
+                      "name":  "Log Handled Request",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       3376,
+                                       -640
+                                   ]
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "Dashboard Request Email":  {
+                                                        "main":  [
+                                                                     [
+                                                                         {
+                                                                             "node":  "Extract Requester",
+                                                                             "type":  "main",
+                                                                             "index":  0
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                                    },
+                        "Extract Requester":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "Load Authorized Senders",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              },
+                        "Load Authorized Senders":  {
+                                                        "main":  [
+                                                                     [
+                                                                         {
+                                                                             "node":  "Load Recent Request Log",
+                                                                             "type":  "main",
+                                                                             "index":  0
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                                    },
+                        "Load Recent Request Log":  {
+                                                        "main":  [
+                                                                     [
+                                                                         {
+                                                                             "node":  "Screen Request",
+                                                                             "type":  "main",
+                                                                             "index":  0
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                                    },
+                        "Screen Request":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Route Request",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Route Request":  {
+                                              "main":  [
+                                                           [
+                                                               {
+                                                                   "node":  "Read Student Data",
+                                                                   "type":  "main",
+                                                                   "index":  0
+                                                               }
+                                                           ],
+                                                           [
+                                                               {
+                                                                   "node":  "Reply Not Authorized",
+                                                                   "type":  "main",
+                                                                   "index":  0
+                                                               }
+                                                           ],
+                                                           [
+                                                               {
+                                                                   "node":  "Mark Handled Request as Read",
+                                                                   "type":  "main",
+                                                                   "index":  0
+                                                               }
+                                                           ]
+                                                       ]
+                                          },
+                        "Read Student Data":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "Clean Student Data",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              },
+                        "Clean Student Data":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Compute KPIs",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Compute KPIs":  {
+                                             "main":  [
+                                                          [
+                                                              {
+                                                                  "node":  "Generate AI Summary",
+                                                                  "type":  "main",
+                                                                  "index":  0
+                                                              }
+                                                          ]
+                                                      ]
+                                         },
+                        "Generate AI Summary":  {
+                                                    "main":  [
+                                                                 [
+                                                                     {
+                                                                         "node":  "Prepare Replies",
+                                                                         "type":  "main",
+                                                                         "index":  0
+                                                                     }
+                                                                 ]
+                                                             ]
+                                                },
+                        "Groq Chat Model":  {
+                                                "ai_languageModel":  [
+                                                                         [
+                                                                             {
+                                                                                 "node":  "Generate AI Summary",
+                                                                                 "type":  "ai_languageModel",
+                                                                                 "index":  0
+                                                                             }
+                                                                         ]
+                                                                     ]
+                                            },
+                        "Prepare Replies":  {
+                                                "main":  [
+                                                             [
+                                                                 {
+                                                                     "node":  "Reply With Dashboard",
+                                                                     "type":  "main",
+                                                                     "index":  0
+                                                                 }
+                                                             ]
+                                                         ]
+                                            },
+                        "Reply With Dashboard":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Mark Request as Read",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Mark Request as Read":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Log Dashboard Reply",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Reply Not Authorized":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Mark Handled Request as Read",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Mark Handled Request as Read":  {
+                                                             "main":  [
+                                                                          [
+                                                                              {
+                                                                                  "node":  "Log Handled Request",
+                                                                                  "type":  "main",
+                                                                                  "index":  0
+                                                                              }
+                                                                          ]
+                                                                      ]
+                                                         }
+                    },
+    "active":  true,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate"
+                 },
+    "versionId":  "bcda1138-27a1-4869-8e8c-c0b9d22160f7",
+    "meta":  {
+                 "templateCredsSetupCompleted":  true,
+                 "instanceId":  "536621738e84266abec797c86bf39798df825d7baa66b1ae37af686293a3c8f7"
+             },
+    "nodeGroups":  [
+                       {
+                           "id":  "e7c841b3-d691-40be-a8b4-7ef0c58534fe",
+                           "name":  "Screen incoming request",
+                           "nodeIds":  [
+                                           "706ef668-193d-48ee-aaf0-e2e1d7dfa323",
+                                           "58061275-bd72-433b-a4ca-bd5dbe3b718f",
+                                           "e458d7fb-6683-44f0-ba91-fe7fdfa70cbb",
+                                           "3315d01f-1d80-40f6-8239-7fd95d110e26",
+                                           "ff6d40fb-6ef9-4241-91bc-91267aaf434e"
+                                       ],
+                           "description":  "Checks each request against the allowlist, sender authentication, auto-reply signals, past replies and rate limits"
+                       },
+                       {
+                           "id":  "971cfdd1-73f0-40e4-ae6c-6d68daa82603",
+                           "name":  "Build performance dashboard",
+                           "nodeIds":  [
+                                           "50828815-45f5-4755-bc1f-e668861a4eb4",
+                                           "82876557-a963-483e-abbb-5c5fc6c538d7",
+                                           "cfb781d6-a6a9-431e-b417-ba06a932c701",
+                                           "5859c459-6c55-40d5-bc01-4d75b41ccd7f",
+                                           "b1d3144d-dfc0-45b6-a6ad-f928303cbc4d"
+                                       ],
+                           "description":  "Reads the live student sheet, validates every record, computes verified metrics and charts, then writes an AI summary"
+                       },
+                       {
+                           "id":  "305aa1e7-8887-4ecc-88e9-441723f6ee65",
+                           "name":  "Email dashboard to requester",
+                           "nodeIds":  [
+                                           "4628709b-78cf-49a7-91ca-ed969816df6a",
+                                           "519b156b-7203-492d-9c8e-ad38da372645",
+                                           "5e91fb37-a6bb-4401-9d2c-fe842d2296a3",
+                                           "346ad609-5fe2-4f37-8f11-4b1d46a31bce"
+                                       ],
+                           "description":  "Replies in the same thread to each approved requester, marks the request read and records it to block duplicates"
+                       },
+                       {
+                           "id":  "628f09a3-ea45-41dd-a66f-e1b5ee0d3709",
+                           "name":  "Close refused requests",
+                           "nodeIds":  [
+                                           "31d4ab33-4944-4afb-8b83-bd02ed3869f7",
+                                           "f8fdf9d0-e81c-4ea8-82ad-e33275577656"
+                                       ],
+                           "description":  "Refused and skipped requests are marked read so they never re-trigger, and logged with the reason"
+                       }
+                   ],
+    "id":  "YkAoFelw3QcEQoiV",
+    "tags":  [
+
+             ]
+}

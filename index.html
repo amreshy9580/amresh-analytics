@@ -1,0 +1,235 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Performance Analytics</title>
+
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <!-- LOGIN SCREEN -->
+    <section id="loginScreen" class="login-screen">
+
+        <div class="login-card">
+
+            <div class="login-logo">
+                <h1>Edu<span>Analytics</span></h1>
+                <p>Student Performance Analytics Platform</p>
+            </div>
+
+            <div class="login-content">
+                <h2>Welcome Back!</h2>
+
+                <p>
+                    Enter your authorized email address to access
+                    the student performance dashboard.
+                </p>
+
+                <form id="loginForm">
+
+                    <label for="loginEmail">Email Address</label>
+
+                    <input
+                        type="email"
+                        id="loginEmail"
+                        placeholder="Enter your email address"
+                        autocomplete="email"
+                        required
+                    >
+
+                    <button type="submit" id="loginButton">
+                        Send Login Link
+                    </button>
+
+                </form>
+
+                <p id="loginMessage" class="login-message" role="status"></p>
+            </div>
+
+            <div class="login-footer">
+                <small>Secure access for authorized users only</small>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- DASHBOARD -->
+    <div class="dashboard-container" id="dashboardContainer" hidden>
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <div class="logo">
+                <h2>Edu<span>Analytics</span></h2>
+            </div>
+
+            <nav>
+                <a href="#" class="nav-link active">Dashboard</a>
+                <a href="#" class="nav-link">Students</a>
+                <a href="#" class="nav-link">Performance</a>
+                <a href="#" class="nav-link">Reports</a>
+                <a href="#" class="nav-link">Settings</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <p>Student Analytics Platform</p>
+                <small>Version 1.0</small>
+            </div>
+
+        </aside>
+
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- Topbar -->
+            <header class="topbar">
+
+                <div>
+                    <h1>Dashboard Overview</h1>
+                    <p>Welcome to Student Performance Analytics</p>
+                </div>
+
+                <div class="user-profile">
+
+                    <div class="user-avatar">A</div>
+
+                    <div>
+                        <strong id="loggedInUser">Administrator</strong>
+                        <small>Authorized User</small>
+                    </div>
+
+                    <button type="button" id="logoutButton">
+                        Logout
+                    </button>
+
+                </div>
+
+            </header>
+
+
+            <!-- KPI Cards -->
+            <section class="kpi-section">
+
+                <div class="kpi-card">
+                    <p>Total Students</p>
+                    <h2 id="totalStudents">--</h2>
+                    <small>Students analyzed</small>
+                </div>
+
+                <div class="kpi-card">
+                    <p>Average Score</p>
+                    <h2 id="averageScore">--</h2>
+                    <small>Across all subjects</small>
+                </div>
+
+                <div class="kpi-card">
+                    <p>Pass Rate</p>
+                    <h2 id="passRate">--</h2>
+                    <small>Based on passing criteria</small>
+                </div>
+
+                <div class="kpi-card">
+                    <p>At-Risk Students</p>
+                    <h2 id="atRiskStudents">--</h2>
+                    <small>Students needing attention</small>
+                </div>
+
+            </section>
+
+
+            <!-- Charts -->
+            <section class="charts-section">
+
+                <div class="chart-card">
+                    <h3>Subject-wise Performance</h3>
+                    <canvas id="subjectChart"></canvas>
+                </div>
+
+                <div class="chart-card">
+                    <h3>Grade Distribution</h3>
+                    <canvas id="gradeChart"></canvas>
+                </div>
+
+            </section>
+
+
+            <!-- Student Table -->
+            <section class="table-section">
+
+                <div class="table-heading">
+
+                    <div>
+                        <h3>Student Records</h3>
+                        <p>Overview of student performance</p>
+                    </div>
+
+                    <input
+                        type="search"
+                        id="studentSearch"
+                        placeholder="Search students..."
+                    >
+
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Roll No.</th>
+                                <th>Student Name</th>
+                                <th>School</th>
+                                <th>Math</th>
+                                <th>Physics</th>
+                                <th>Chemistry</th>
+                                <th>Grade</th>
+                                <th>Average</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="studentTableBody">
+                            <tr>
+                                <td colspan="8">Loading student records...</td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+
+            <footer class="footer">
+                Student Performance Analytics Platform
+            </footer>
+
+        </main>
+
+    </div>
+
+
+    <!-- JavaScript -->
+    <script src="script.js"></script>
+
+</body>
+</html>

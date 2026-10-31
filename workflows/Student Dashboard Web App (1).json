@@ -1,0 +1,812 @@
+﻿{
+    "name":  "Student Dashboard Web App",
+    "nodes":  [
+                  {
+                      "parameters":  {
+                                         "httpMethod":  "POST",
+                                         "path":  "student-dashboard-access",
+                                         "responseMode":  "responseNode",
+                                         "options":  {
+                                                         "allowedOrigins":  "https://amresh-analytics.netlify.app"
+                                                     }
+                                     },
+                      "id":  "2f905ddb-47d7-4477-85f2-3b312d191f26",
+                      "name":  "Access Request",
+                      "type":  "n8n-nodes-base.webhook",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       0,
+                                       0
+                                   ],
+                      "webhookId":  "89aa37bf-ebcf-4257-b4da-f127ad8fd3e4"
+                  },
+                  {
+                      "parameters":  {
+                                         "respondWith":  "json",
+                                         "responseBody":  "{\"ok\":true,\"message\":\"If this address is authorized, a sign-in link has been emailed to it. The link is valid for 8 hours.\"}",
+                                         "options":  {
+                                                         "responseHeaders":  {
+                                                                                 "entries":  [
+                                                                                                 {
+                                                                                                     "name":  "Cache-Control",
+                                                                                                     "value":  "no-store"
+                                                                                                 }
+                                                                                             ]
+                                                                             }
+                                                     }
+                                     },
+                      "id":  "e276b4cb-0c4f-43ad-bd0d-a247f0b79a30",
+                      "name":  "Respond Access Accepted",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.5,
+                      "position":  [
+                                       272,
+                                       128
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "a1",
+                                                                                     "name":  "email",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ String($(\u0027Access Request\u0027).item.json.body?.email || \u0027\u0027).trim().toLowerCase().slice(0, 254) }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "a2",
+                                                                                     "name":  "dashboard_url",
+                                                                                     "type":  "string",
+                                                                                     "value":  "https://amresh-analytics.netlify.app/"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "d74ad87d-1a03-4e71-bb17-da4c5bafbc48",
+                      "name":  "Prepare Access Request",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.4,
+                      "position":  [
+                                       496,
+                                       128
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "get",
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "mode":  "id",
+                                                             "value":  "oPyDWSou0N6cl9FI",
+                                                             "cachedResultName":  "dashboard authorized senders"
+                                                         },
+                                         "matchType":  "allConditions",
+                                         "filters":  {
+                                                         "conditions":  [
+                                                                            {
+                                                                                "keyName":  "email",
+                                                                                "keyValue":  "={{ $json.email || \"__none__\" }}"
+                                                                            },
+                                                                            {
+                                                                                "keyName":  "active",
+                                                                                "condition":  "isTrue"
+                                                                            }
+                                                                        ]
+                                                     },
+                                         "limit":  1
+                                     },
+                      "id":  "3031c9c0-1103-488b-b932-026a3ecbfd15",
+                      "name":  "Find Authorized Sender",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       720,
+                                       128
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "get",
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "mode":  "id",
+                                                             "value":  "IhSZSu6qiQkLBuFv",
+                                                             "cachedResultName":  "dashboard access sessions"
+                                                         },
+                                         "matchType":  "allConditions",
+                                         "filters":  {
+                                                         "conditions":  [
+                                                                            {
+                                                                                "keyName":  "email",
+                                                                                "keyValue":  "={{ $(\u0027Prepare Access Request\u0027).item.json.email }}"
+                                                                            },
+                                                                            {
+                                                                                "keyName":  "issued_at",
+                                                                                "condition":  "gte",
+                                                                                "keyValue":  "={{ $now.minus({ minutes: 10 }).toISO() }}"
+                                                                            }
+                                                                        ]
+                                                     },
+                                         "limit":  1
+                                     },
+                      "id":  "881fc4fe-f16c-49e3-871e-c654dd1b9cee",
+                      "name":  "Find Recent Link",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       944,
+                                       128
+                                   ],
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "loose",
+                                                                            "version":  2
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "c1",
+                                                                                   "leftValue":  "={{ !$json.id }}",
+                                                                                   "rightValue":  "",
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "65c2198d-6775-4098-8ad3-0b265ebc3e03",
+                      "name":  "No Link In Last 10 Min?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       1168,
+                                       128
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "action":  "generate",
+                                         "dataPropertyName":  "token",
+                                         "encodingType":  "hex",
+                                         "stringLength":  64
+                                     },
+                      "id":  "3c5a64e2-59e3-410c-a30b-c387b6c40886",
+                      "name":  "Generate Token",
+                      "type":  "n8n-nodes-base.crypto",
+                      "typeVersion":  2,
+                      "position":  [
+                                       800,
+                                       128
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "value":  "={{ $json.token }}",
+                                         "dataPropertyName":  "token_hash"
+                                     },
+                      "id":  "37a72597-4d65-4fb5-affb-4cd81bb0e505",
+                      "name":  "Hash New Token",
+                      "type":  "n8n-nodes-base.crypto",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1024,
+                                       128
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "mode":  "id",
+                                                             "value":  "IhSZSu6qiQkLBuFv",
+                                                             "cachedResultName":  "dashboard access sessions"
+                                                         },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "value":  {
+                                                                       "token_hash":  "={{ $json.token_hash }}",
+                                                                       "email":  "={{ $(\u0027Prepare Access Request\u0027).item.json.email }}",
+                                                                       "issued_at":  "={{ $now.toISO() }}",
+                                                                       "expires_at":  "={{ $now.plus({ hours: 8 }).toISO() }}",
+                                                                       "revoked":  false
+                                                                   },
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "token_hash",
+                                                                            "displayName":  "token_hash",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "email",
+                                                                            "displayName":  "email",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "issued_at",
+                                                                            "displayName":  "issued_at",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "dateTime",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "expires_at",
+                                                                            "displayName":  "expires_at",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "dateTime",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "revoked",
+                                                                            "displayName":  "revoked",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "boolean",
+                                                                            "canBeUsedToMatch":  true
+                                                                        }
+                                                                    ]
+                                                     },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "1e7ba17a-4771-417b-ad05-57d51a52f6aa",
+                      "name":  "Store Session",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       1248,
+                                       128
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "sendTo":  "={{ $(\u0027Prepare Access Request\u0027).item.json.email }}",
+                                         "subject":  "Your Student Performance Dashboard sign-in link",
+                                         "message":  "=\u003cp\u003eHello,\u003c/p\u003e\u003cp\u003eUse the button below to open the Student Performance Dashboard. The link is personal, works for 8 hours and should not be forwarded.\u003c/p\u003e\u003cp\u003e\u003ca href=\"{{ String($(\u0027Prepare Access Request\u0027).item.json.dashboard_url).replace(/#.*$/, \u0027\u0027) }}#t={{ $(\u0027Generate Token\u0027).item.json.token }}\" style=\"background:#4e79a7;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none\"\u003eOpen dashboard\u003c/a\u003e\u003c/p\u003e\u003cp style=\"color:#6b7280;font-size:12px\"\u003eIf you did not request this link, ignore this email. Requested at {{ $now.setZone(\u0027Asia/Kolkata\u0027).toFormat(\u0027dd LLL yyyy, HH:mm\u0027) }} IST.\u003c/p\u003e",
+                                         "options":  {
+                                                         "appendAttribution":  false,
+                                                         "senderName":  "Student Performance Dashboard"
+                                                     }
+                                     },
+                      "id":  "9fa9a4f3-0909-403e-8ddf-4a835f61f608",
+                      "name":  "Email Sign-in Link",
+                      "type":  "n8n-nodes-base.gmail",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       1472,
+                                       128
+                                   ],
+                      "webhookId":  "92ad6c45-2f49-4f95-a362-5d4bb623f639"
+                  },
+                  {
+                      "parameters":  {
+                                         "httpMethod":  "POST",
+                                         "path":  "student-dashboard-data",
+                                         "responseMode":  "responseNode",
+                                         "options":  {
+                                                         "allowedOrigins":  "https://amresh-analytics.netlify.app"
+                                                     }
+                                     },
+                      "id":  "ad14c726-af73-4bb4-863b-22cc2189661b",
+                      "name":  "Data Request",
+                      "type":  "n8n-nodes-base.webhook",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       0,
+                                       320
+                                   ],
+                      "webhookId":  "10588715-a836-4943-90db-0b4507515ccc"
+                  },
+                  {
+                      "parameters":  {
+                                         "value":  "={{ String($json.body?.t || \u0027\u0027).trim().slice(0, 200) }}",
+                                         "dataPropertyName":  "token_hash"
+                                     },
+                      "id":  "368abeec-5f9c-4879-964e-60e367501685",
+                      "name":  "Hash Request Token",
+                      "type":  "n8n-nodes-base.crypto",
+                      "typeVersion":  2,
+                      "position":  [
+                                       272,
+                                       448
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "get",
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "mode":  "id",
+                                                             "value":  "IhSZSu6qiQkLBuFv",
+                                                             "cachedResultName":  "dashboard access sessions"
+                                                         },
+                                         "matchType":  "allConditions",
+                                         "filters":  {
+                                                         "conditions":  [
+                                                                            {
+                                                                                "keyName":  "token_hash",
+                                                                                "keyValue":  "={{ $json.token_hash }}"
+                                                                            }
+                                                                        ]
+                                                     },
+                                         "limit":  1
+                                     },
+                      "id":  "5a6908b6-fd84-4284-b536-4daa823c8199",
+                      "name":  "Find Session",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       496,
+                                       448
+                                   ],
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "get",
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "mode":  "id",
+                                                             "value":  "oPyDWSou0N6cl9FI",
+                                                             "cachedResultName":  "dashboard authorized senders"
+                                                         },
+                                         "matchType":  "allConditions",
+                                         "filters":  {
+                                                         "conditions":  [
+                                                                            {
+                                                                                "keyName":  "email",
+                                                                                "keyValue":  "={{ $json.email || \"__none__\" }}"
+                                                                            },
+                                                                            {
+                                                                                "keyName":  "active",
+                                                                                "condition":  "isTrue"
+                                                                            }
+                                                                        ]
+                                                     },
+                                         "limit":  1
+                                     },
+                      "id":  "dfde71b2-c385-41d8-9ed1-df94c8e57b47",
+                      "name":  "Find Session Owner",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       720,
+                                       448
+                                   ],
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "// Decide whether the presented sign-in token is a live session for a still-authorized staff member.\nconst s = $(\u0027Find Session\u0027).first().json || {};\nconst owner = $(\u0027Find Session Owner\u0027).first().json || {};\nconst now = Date.now();\nconst exp = new Date(s.expires_at).getTime();\nlet reason = \u0027ok\u0027;\nif (!s.id || !s.token_hash || !s.email) reason = \u0027unknown_token\u0027;\nelse if (s.revoked === true) reason = \u0027revoked\u0027;\nelse if (!Number.isFinite(exp) || exp \u003c= now) reason = \u0027expired\u0027;\nelse if (!owner.email || String(owner.email).trim().toLowerCase() !== String(s.email).trim().toLowerCase() || owner.active === false) reason = \u0027no_longer_authorized\u0027;\nreturn [{ json: { valid: reason === \u0027ok\u0027, reason, email: s.email || null, expires_at: s.expires_at || null } }];\n"
+                                     },
+                      "id":  "ea176204-4e47-4502-b078-bdbea51db456",
+                      "name":  "Check Session",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       944,
+                                       448
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "loose",
+                                                                            "version":  2
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "v1",
+                                                                                   "leftValue":  "={{ $json.valid }}",
+                                                                                   "rightValue":  "",
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "bea30ca0-fe1b-4f38-89ae-8c978b6392fd",
+                      "name":  "Session Valid?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       1168,
+                                       448
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "id",
+                                                            "value":  "1yy8MDm9l39fsngDORMOkrzA9a2dzGCN6pu22pQRajSM",
+                                                            "cachedResultName":  "Student_Dataset"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "id",
+                                                           "value":  "533576470",
+                                                           "cachedResultName":  "student_dataset"
+                                                       },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "658914be-93a4-4c22-aeaa-dfa4f9d00dc8",
+                      "name":  "Read Student Sheet",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       800,
+                                       352
+                                   ],
+                      "executeOnce":  true,
+                      "retryOnFail":  true,
+                      "maxTries":  3,
+                      "waitBetweenTries":  3000
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "// Build the dashboard JSON payload from the live sheet rows (server side).\n// Phone numbers and addresses are dropped here and never sent to the browser.\nconst THRESHOLDS = { pass: 40, top: 80, risk: 40 }; // unchanged from the existing analytics workflow\nconst SUBJECTS = [\u0027math\u0027, \u0027physics\u0027, \u0027chemistry\u0027];\nconst REQUIRED = [\u0027student_names\u0027, \u0027roll_no\u0027, \u0027grade\u0027, \u0027math\u0027, \u0027physics\u0027, \u0027chemistry\u0027];\nconst NULL_LIKES = new Set([\u0027\u0027, \u0027null\u0027, \u0027undefined\u0027, \u0027n/a\u0027, \u0027na\u0027, \u0027nan\u0027, \u0027-\u0027, \u0027--\u0027]);\nconst NUMERIC = /^-?\\d+(\\.\\d+)?$/;\nconst normKey = (k) =\u003e String(k).trim().toLowerCase().replace(/[^a-z0-9]+/g, \u0027_\u0027).replace(/^_|_$/g, \u0027\u0027);\nconst str = (v) =\u003e {\n  if (v === undefined || v === null) return null;\n  const s = String(v).replace(/\\s+/g, \u0027 \u0027).trim();\n  return NULL_LIKES.has(s.toLowerCase()) ? null : s;\n};\n\nconst session = $(\u0027Check Session\u0027).first().json;\nconst raw = $input.all().map((i) =\u003e i.json).filter((j) =\u003e j \u0026\u0026 Object.keys(j).length \u003e 0);\nif (raw.length === 0) throw new Error(\u0027Student sheet returned no rows.\u0027);\nconst present = new Set();\nfor (const r of raw) for (const k of Object.keys(r)) present.add(normKey(k));\nconst missing = REQUIRED.filter((c) =\u003e !present.has(c));\nif (missing.length) throw new Error(\u0027Student sheet is missing required columns: \u0027 + missing.join(\u0027, \u0027));\nconst dateColumns = [...present].filter((k) =\u003e /(^|_)(date|term|assessment|exam_date|test_date|semester)(_|$)/.test(k));\n\nlet otherIssues = 0;\nconst recs = [];\nfor (const src of raw) {\n  const r = {};\n  for (const [k, v] of Object.entries(src)) r[normKey(k)] = v;\n  const rec = { roll_no: str(r.roll_no), name: str(r.student_names), grade: str(r.grade) ? str(r.grade).toUpperCase() : null, school: str(r.school_name) || \u0027Unknown\u0027 };\n  let ok = !!(rec.roll_no \u0026\u0026 rec.name \u0026\u0026 rec.grade);\n  for (const s of SUBJECTS) {\n    const v = str(r[s]);\n    if (v === null || !NUMERIC.test(v)) { ok = false; continue; }\n    const n = Number(v);\n    if (n \u003c 0 || n \u003e 100) ok = false;\n    rec[s] = n;\n  }\n  if (!ok) { otherIssues++; continue; }\n  recs.push(rec);\n}\n// Duplicate roll numbers: identical copies keep one, conflicting copies are all excluded.\nconst byRoll = new Map();\nfor (const rec of recs) { if (!byRoll.has(rec.roll_no)) byRoll.set(rec.roll_no, []); byRoll.get(rec.roll_no).push(rec); }\nlet exactDuplicates = 0, conflictingDuplicates = 0;\nconst valid = [];\nfor (const group of byRoll.values()) {\n  if (group.length === 1) { valid.push(group[0]); continue; }\n  const sigs = new Set(group.map((g) =\u003e [g.name, g.grade, g.math, g.physics, g.chemistry].join(\u0027|\u0027)));\n  if (sigs.size === 1) { valid.push(group[0]); exactDuplicates += group.length - 1; }\n  else conflictingDuplicates += group.length;\n}\nif (valid.length === 0) throw new Error(\u0027No valid student records after validation.\u0027);\n\nconst now = DateTime.now().setZone(\u0027Asia/Kolkata\u0027);\nconst expires = DateTime.fromJSDate(new Date(session.expires_at)).setZone(\u0027Asia/Kolkata\u0027);\n\nconst data = {\n  meta: {\n    generatedAt: now.toISO(),\n    generatedAtLocal: now.toFormat(\u0027dd LLL yyyy, HH:mm\u0027),\n    timezone: \u0027Asia/Kolkata\u0027,\n    expiresAtLocal: expires.isValid ? expires.toFormat(\u0027dd LLL yyyy, HH:mm\u0027) : \u0027soon\u0027,\n    email: session.email,\n    thresholds: THRESHOLDS,\n    hasDates: dateColumns.length \u003e 0,\n    dateColumns,\n    quality: { rowsRead: raw.length, validRecords: valid.length, excludedRecords: raw.length - valid.length, exactDuplicates, conflictingDuplicates, otherIssues },\n  },\n  rows: valid.map((v) =\u003e [v.roll_no, v.name, v.school, v.math, v.physics, v.chemistry, v.grade]),\n};\nreturn [{ json: { ok: true, meta: data.meta, rows: data.rows } }];\n"
+                                     },
+                      "id":  "63288c85-2a96-4cf8-bc8d-531cfcb09a20",
+                      "name":  "Build Dashboard Data",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1024,
+                                       352
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "options":  {
+                                                         "responseHeaders":  {
+                                                                                 "entries":  [
+                                                                                                 {
+                                                                                                     "name":  "Cache-Control",
+                                                                                                     "value":  "no-store"
+                                                                                                 },
+                                                                                                 {
+                                                                                                     "name":  "X-Content-Type-Options",
+                                                                                                     "value":  "nosniff"
+                                                                                                 }
+                                                                                             ]
+                                                                             }
+                                                     }
+                                     },
+                      "id":  "4d0daa7c-1ad2-4f75-b19a-91e0ee957cdf",
+                      "name":  "Send Dashboard Data",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.5,
+                      "position":  [
+                                       1248,
+                                       352
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "respondWith":  "json",
+                                         "responseBody":  "{\"ok\":false,\"error\":\"unauthorized\",\"message\":\"Your sign-in link is invalid or has expired.\"}",
+                                         "options":  {
+                                                         "responseCode":  401,
+                                                         "responseHeaders":  {
+                                                                                 "entries":  [
+                                                                                                 {
+                                                                                                     "name":  "Cache-Control",
+                                                                                                     "value":  "no-store"
+                                                                                                 }
+                                                                                             ]
+                                                                             }
+                                                     }
+                                     },
+                      "id":  "7ed57959-03ae-4a3e-8af3-2e8532adb8bd",
+                      "name":  "Reject Request",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.5,
+                      "position":  [
+                                       912,
+                                       416
+                                   ]
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "Access Request":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Respond Access Accepted",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Respond Access Accepted":  {
+                                                        "main":  [
+                                                                     [
+                                                                         {
+                                                                             "node":  "Prepare Access Request",
+                                                                             "type":  "main",
+                                                                             "index":  0
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                                    },
+                        "Prepare Access Request":  {
+                                                       "main":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "Find Authorized Sender",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                   },
+                        "Find Authorized Sender":  {
+                                                       "main":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "Find Recent Link",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                   },
+                        "Find Recent Link":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "No Link In Last 10 Min?",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "No Link In Last 10 Min?":  {
+                                                        "main":  [
+                                                                     [
+                                                                         {
+                                                                             "node":  "Generate Token",
+                                                                             "type":  "main",
+                                                                             "index":  0
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                                    },
+                        "Generate Token":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Hash New Token",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Hash New Token":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Store Session",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Store Session":  {
+                                              "main":  [
+                                                           [
+                                                               {
+                                                                   "node":  "Email Sign-in Link",
+                                                                   "type":  "main",
+                                                                   "index":  0
+                                                               }
+                                                           ]
+                                                       ]
+                                          },
+                        "Data Request":  {
+                                             "main":  [
+                                                          [
+                                                              {
+                                                                  "node":  "Hash Request Token",
+                                                                  "type":  "main",
+                                                                  "index":  0
+                                                              }
+                                                          ]
+                                                      ]
+                                         },
+                        "Hash Request Token":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Find Session",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Find Session":  {
+                                             "main":  [
+                                                          [
+                                                              {
+                                                                  "node":  "Find Session Owner",
+                                                                  "type":  "main",
+                                                                  "index":  0
+                                                              }
+                                                          ]
+                                                      ]
+                                         },
+                        "Find Session Owner":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Check Session",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Check Session":  {
+                                              "main":  [
+                                                           [
+                                                               {
+                                                                   "node":  "Session Valid?",
+                                                                   "type":  "main",
+                                                                   "index":  0
+                                                               }
+                                                           ]
+                                                       ]
+                                          },
+                        "Session Valid?":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Read Student Sheet",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ],
+                                                            [
+                                                                {
+                                                                    "node":  "Reject Request",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Read Student Sheet":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Build Dashboard Data",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Build Dashboard Data":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Send Dashboard Data",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 }
+                    },
+    "active":  true,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate"
+                 },
+    "versionId":  "4273faea-788d-41b3-aafc-f05bc105d00d",
+    "meta":  {
+                 "templateCredsSetupCompleted":  true,
+                 "instanceId":  "536621738e84266abec797c86bf39798df825d7baa66b1ae37af686293a3c8f7"
+             },
+    "nodeGroups":  [
+                       {
+                           "id":  "fd8f39a2-e061-4745-8232-1dc377e44579",
+                           "name":  "Screen access request",
+                           "nodeIds":  [
+                                           "e276b4cb-0c4f-43ad-bd0d-a247f0b79a30",
+                                           "d74ad87d-1a03-4e71-bb17-da4c5bafbc48",
+                                           "3031c9c0-1103-488b-b932-026a3ecbfd15",
+                                           "881fc4fe-f16c-49e3-871e-c654dd1b9cee",
+                                           "65c2198d-6775-4098-8ad3-0b265ebc3e03"
+                                       ],
+                           "description":  "Answers every request with the same message, then continues only for active allowlisted emails with no link in the last 10 min"
+                       },
+                       {
+                           "id":  "1132d3f6-25a2-456c-bd15-08738afc228a",
+                           "name":  "Issue sign-in link",
+                           "nodeIds":  [
+                                           "3c5a64e2-59e3-410c-a30b-c387b6c40886",
+                                           "37a72597-4d65-4fb5-affb-4cd81bb0e505",
+                                           "1e7ba17a-4771-417b-ad05-57d51a52f6aa",
+                                           "9fa9a4f3-0909-403e-8ddf-4a835f61f608"
+                                       ],
+                           "description":  "Creates a random 8-hour token, stores only its hash, and emails the personal dashboard link to the staff member"
+                       },
+                       {
+                           "id":  "bffd01d8-66d9-49d1-baff-70b9bfbb0a48",
+                           "name":  "Validate session",
+                           "nodeIds":  [
+                                           "368abeec-5f9c-4879-964e-60e367501685",
+                                           "5a6908b6-fd84-4284-b536-4daa823c8199",
+                                           "dfde71b2-c385-41d8-9ed1-df94c8e57b47",
+                                           "ea176204-4e47-4502-b078-bdbea51db456",
+                                           "bea30ca0-fe1b-4f38-89ae-8c978b6392fd"
+                                       ],
+                           "description":  "Matches the presented token hash to a live, unrevoked session whose owner is still allowlisted; routes to data or a 401 refusal"
+                       },
+                       {
+                           "id":  "1d290f77-c974-4274-a541-6be7470e7304",
+                           "name":  "Deliver dashboard data",
+                           "nodeIds":  [
+                                           "658914be-93a4-4c22-aeaa-dfa4f9d00dc8",
+                                           "63288c85-2a96-4cf8-bc8d-531cfcb09a20",
+                                           "4d0daa7c-1ad2-4f75-b19a-91e0ee957cdf"
+                                       ],
+                           "description":  "Reads the live sheet server-side, validates rows, drops phone and address, returns scores as JSON"
+                       }
+                   ],
+    "id":  "HMZei9kDulXgfhXB",
+    "tags":  [
+
+             ]
+}
